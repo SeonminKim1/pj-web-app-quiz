@@ -226,16 +226,27 @@ export function headPoint(
   return { x: Math.round(head.cx), y: Math.round(head.cy - head.ry) + 2 };
 }
 
-/** 머리만 보이는 자리(24×24칸, 서 있기 앞대각 머리 둘레). */
+/**
+ * 머리만 보이는 자리(24×24칸, 서 있기 앞대각 머리 둘레).
+ * 모자를 쓰면 모자 꼭대기가 잘리지 않을 만큼만 창을 올린다(턱 쪽이 조금 덜 보인다).
+ */
 export const HEAD_CROP_CELLS = 24;
-export function headCrop(animal: PetId): { x: number; y: number } {
+export function headCrop(
+  animal: PetId,
+  hat?: Reward | undefined,
+): { x: number; y: number } {
   const head = headOf(animal, 'stand');
   const max = PET_CELLS - HEAD_CROP_CELLS;
   const clamp = (v: number): number => Math.min(max, Math.max(0, v));
-  return {
-    x: clamp(Math.round(head.cx) - 12),
-    y: clamp(Math.round(head.cy) - 13),
-  };
+  let y = Math.round(head.cy) - 13;
+  if (hat?.kind === 'hat') {
+    const worn = wornHatGrid(hat);
+    const firstRow = worn.px.findIndex((row) => row.some(Boolean));
+    if (firstRow >= 0) {
+      y = Math.min(y, headPoint(animal, 'stand').y - (worn.h - 1) + firstRow);
+    }
+  }
+  return { x: clamp(Math.round(head.cx) - 12), y: clamp(y) };
 }
 
 /** 눈·입(앞대각만, 설계 D3). put은 머리 안 칠해진 칸만 바꾼다. */

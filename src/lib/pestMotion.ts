@@ -89,7 +89,7 @@ export function playgroundBounds({
   // 발밑 y − 크기 − 깡충 ≥ 띠 윗변.
   const fitTop = top + PEST_SIZE + PEST_LIFT;
   // 띠가 몸보다 낮으면(영역이 아주 짧을 때) 아래 한 줄에서 걷고 몸 위쪽이 띠 밖으로 나온다.
-  // 지금 화면(88px 띠, 영역 높이 300px 이상)에서는 생기지 않는다.
+  // 지금 화면(104px 띠, 영역 높이 300px 이상)에서는 생기지 않는다.
   const minY = clamp(Math.ceil(fitTop), b.top, maxY);
   return { ...b, top: minY, bottom: maxY };
 }

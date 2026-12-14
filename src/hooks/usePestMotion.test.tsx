@@ -138,6 +138,15 @@ describe('usePestMotion', () => {
     expect(last().y).toBeGreaterThan(120);
   });
 
+  // Value: 위로 걸어가 앉아도 뒷모습(viewOf)으로 굳어 반응 얼굴이 가려지지 않는다.
+  it('가리러 가 앉으면 앞을 본다(걸어온 방향을 남기지 않음)', () => {
+    const pest = fakePest({ behavior: 'covering', seated: false });
+    const { last, frames } = setup(pest);
+    act(() => vi.advanceTimersByTime(1500));
+    expect(frames.some((f) => f.facing !== 0)).toBe(true);
+    expect(last().facing).toBe(0);
+  });
+
   it('시간이 먼저 끝나 앉은 상태가 돼도 문제 위까지 간 뒤 머문다', () => {
     const pest = fakePest({ behavior: 'covering', seated: false });
     const { rerender, last } = setup(pest);

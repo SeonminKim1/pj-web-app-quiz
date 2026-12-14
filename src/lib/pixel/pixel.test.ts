@@ -9,7 +9,13 @@ import {
   type RewardColor,
 } from '../rewards.ts';
 import { REWARD_RAMPS } from './palette.ts';
-import { PET_CELLS, headPoint, petGrid } from './pets.ts';
+import {
+  HEAD_CROP_CELLS,
+  PET_CELLS,
+  headCrop,
+  headPoint,
+  petGrid,
+} from './pets.ts';
 import { INK, mix, type Grid } from './raster.ts';
 import {
   BIG_CELLS,
@@ -148,5 +154,27 @@ describe('동물 그림', () => {
           expect(JSON.stringify(dressed.px)).not.toBe(JSON.stringify(bare.px));
         }
       }
+  });
+
+  // Value: protects=머리만 보이는 그림(홈 방해꾼 버튼)에서 쓴 모자 칸이 하나도 잘리지 않는다; fails_when=머리 창이 모자 꼭대기보다 아래에서 시작하면(고깔·높은 모자); why_new=모자를 머리 점 위에 찍게 바뀜; seam=none; no_claim=창 안 얼굴 배치가 보기 좋은지(눈으로 봄)
+  it('머리만 보이는 창에 쓴 모자가 다 들어온다', () => {
+    const hats = [...REWARDS.values()].filter((r) => r.kind === 'hat');
+    for (const { id } of PEST_ANIMALS) {
+      const bare = petGrid({ animal: id });
+      for (const hat of hats) {
+        const dressed = petGrid({ animal: id, hat });
+        const crop = headCrop(id, hat);
+        for (let y = 0; y < PET_CELLS; y++)
+          for (let x = 0; x < PET_CELLS; x++) {
+            if (dressed.px[y][x] === bare.px[y][x]) continue;
+            const inside =
+              x >= crop.x &&
+              x < crop.x + HEAD_CROP_CELLS &&
+              y >= crop.y &&
+              y < crop.y + HEAD_CROP_CELLS;
+            expect(inside, `${id} ${hat.id} (${x},${y})`).toBe(true);
+          }
+      }
+    }
   });
 });

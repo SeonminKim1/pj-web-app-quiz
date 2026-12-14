@@ -8,7 +8,7 @@
 // - 눈은 얼굴 아래쪽에 크게, 반짝임 두 개. 입은 작게.
 // - 선은 검정 대신 짙은 갈색, 볼은 번지는 볼 터치.
 // - 한쪽을 살짝 다르게(접힌 귀, 기운 꼬리) 해서 손으로 그린 느낌을 낸다.
-// 움직임(깜빡임·숨쉬기·착지)은 PestLayer의 CSS가 data-part를 보고 붙인다.
+// data-part는 그림의 부분 이름표다(지금 움직임을 붙이는 곳은 없다. 앱 아이콘 그림이 바뀌지 않게 남겨 둔다).
 import { useId, type ReactElement } from 'react';
 import type { PestMood } from '../lib/pest.ts';
 import type { PetId } from '../types/settings.ts';

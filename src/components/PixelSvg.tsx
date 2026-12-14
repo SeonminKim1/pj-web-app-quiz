@@ -6,7 +6,6 @@ export function PixelSvg({
   grid,
   size,
   crop,
-  flip = false,
   style,
   ...data
 }: {
@@ -15,7 +14,6 @@ export function PixelSvg({
   size: number;
   /** 보이는 영역(정사각형, 칸). 없으면 격자 전체. */
   crop?: { x: number; y: number; cells: number };
-  flip?: boolean;
   style?: CSSProperties;
   [key: `data-${string}`]: string | undefined;
 }): ReactElement {
@@ -35,7 +33,7 @@ export function PixelSvg({
       style={style}
       {...data}
     >
-      <g transform={flip ? `matrix(-1 0 0 1 ${grid.w} 0)` : undefined}>
+      <g>
         {gridPaths(grid).map(({ color, d }) => (
           <path key={color} fill={color} d={d} />
         ))}

@@ -39,7 +39,7 @@ export function PixelPet({
 }): ReactElement {
   const grid = petGrid({ animal, view, pose, mood, hat });
   const crop = headOnly
-    ? { ...headCrop(animal), cells: HEAD_CROP_CELLS }
+    ? { ...headCrop(animal, hat), cells: HEAD_CROP_CELLS }
     : undefined;
   return (
     <PixelSvg

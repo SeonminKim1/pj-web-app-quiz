@@ -481,6 +481,8 @@ export function usePestMotion({
 
       if (result.arrived) {
         m.target = undefined;
+        // 멈추면 얼굴이 보이게 앞을 본다(좌우는 facingSide가 지난 방향을 유지). 뒷모습엔 반응이 안 보인다.
+        m.facing = 0;
         if (p.behavior === 'covering') {
           p.seat();
         } else if (p.behavior === 'fleeing') {
@@ -493,7 +495,6 @@ export function usePestMotion({
               ? PEST_TIMING.visitStay
               : lookAroundDelay({ random: randomRef.current }));
           m.visiting = false;
-          m.facing = 0;
         } else {
           // 움직임 줄이기에서는 목표 지점에 계속 머문다.
           m.target = m.point;
@@ -547,6 +548,7 @@ export function usePestMotion({
       });
       m.hop = 0;
       m.pose = 'stand';
+      m.facing = 0;
       emit();
     },
     [toArea, emit],

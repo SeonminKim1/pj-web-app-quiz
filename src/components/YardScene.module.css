@@ -125,11 +125,10 @@
   visibility: hidden;
 }
 
-/* 몸 모양(뛰면 길쭉, 방향)은 발밑 기준으로(풀이 화면 방해꾼과 같음). */
+/* 좌우 방향은 발밑 기준으로 바로 뒤집는다(픽셀 그림을 늘이는 전환 없음, 풀이 화면 방해꾼과 같음). */
 .figure {
   display: block;
   transform-origin: 50% 95%;
-  transition: transform 90ms ease-out;
 }
 
 .banner {

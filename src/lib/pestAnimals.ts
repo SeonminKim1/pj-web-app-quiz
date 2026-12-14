@@ -113,14 +113,25 @@ export function gaitFrame({
   return { pose: HOP_POSES[i]!, lift: gait.lift[i]! };
 }
 
-/** 한 번 폴짝(0~1 진행)의 자세와 높이(그림 칸): 웅크림 → 뻗음 → 공중 → 착지, 가운데가 가장 높다. */
+/** 폴짝에서 땅에 웅크리는 앞 몫과 내려앉은 뒤 몫(0~1 진행). */
+const HOP_CROUCH = 0.2;
+const HOP_LANDED = 0.9;
+
+/**
+ * 한 번 폴짝(0~1 진행)의 자세와 높이(그림 칸): 웅크림(땅) → 뻗음 → 공중 → 착지(거의 땅) → 땅.
+ * 높이는 뜬 구간에서만 오르내리고, 자세는 그 높이에 맞춘다(gaitFrame처럼 웅크림은 땅에서).
+ */
 export function hopFrame({ t, height }: { t: number; height: number }): {
   pose: PetPose;
   lift: number;
 } {
   const u = Math.min(1, Math.max(0, t));
-  const pose = HOP_POSES[Math.min(HOP_POSES.length - 1, Math.floor(u * 4))]!;
-  return { pose, lift: Math.round(Math.sin(Math.PI * u) * height) };
+  if (u < HOP_CROUCH) return { pose: 'crouch', lift: 0 };
+  if (u >= HOP_LANDED) return { pose: 'land', lift: 0 };
+  const v = (u - HOP_CROUCH) / (HOP_LANDED - HOP_CROUCH);
+  const lift = Math.round(Math.sin(Math.PI * v) * height);
+  const pose: PetPose = v < 0.35 ? 'stretch' : v < 0.85 ? 'air' : 'land';
+  return { pose, lift };
 }
 
 /** 그 동물의 다음 가리기까지 간격(ms, 간격 범위 안 무작위). */

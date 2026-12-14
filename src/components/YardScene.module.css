@@ -73,6 +73,9 @@
 .art {
   position: relative;
   display: block;
+  /* 픽셀 물건의 바닥이 칸 그림자(아래 14~30%)에 닿게 칸 아래에 붙인다. */
+  align-self: end;
+  margin-bottom: 14px;
   line-height: 0;
 }
 

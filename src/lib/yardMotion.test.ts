@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { gaitLift, getPestAnimal } from './pestAnimals.ts';
-import { figurePose, isInside, yardBounds, type Point } from './pestMotion.ts';
+import { gaitFrame, getPestAnimal } from './pestAnimals.ts';
+import { facingSide, isInside, yardBounds, type Point } from './pestMotion.ts';
 import type { RandomFn } from './random.ts';
 import {
   crouchAmount,
@@ -15,7 +15,6 @@ import {
   startYardAnimal,
   stepYard,
   wigglePoint,
-  yardFigurePose,
   yardSpeed,
   YARD_MOTION,
   type YardAnimalState,
@@ -135,17 +134,13 @@ describe('stepYard 시뮬레이션', () => {
       stepYard(world, DT, random);
       const now = (i + 1) * DT;
       for (const [j, a] of world.entries()) {
-        const pose = figurePose({
-          hop: a.hop,
-          facing: a.facing,
-          flip: flips[j]!,
-        });
-        if (pose.flip !== flips[j]) {
+        const flip = facingSide({ facing: a.facing, flip: flips[j]! });
+        if (flip !== flips[j]) {
           expect(now - lastFlip[j]!).toBeGreaterThanOrEqual(
             YARD_MOTION.sideHoldS - DT,
           );
           lastFlip[j] = now;
-          flips[j] = pose.flip;
+          flips[j] = flip;
           flipsSeen++;
         }
       }
@@ -246,18 +241,20 @@ describe('구불구불·빠르기(D49)', () => {
     expect(yardSpeed(getPestAnimal('dog').speed, 1.8)).toBe(90);
   });
 
-  // Value: protects=느릿느릿 구간은 걸음도 느리고 낮다(높이 0.7배); fails_when=속도만 줄이면; why_new=새 걸음; seam=none; no_claim=none beyond protects
-  it('느릿느릿 걸음은 높이 0.7배, 빠르기 0.6배', () => {
+  // Value: protects=느릿느릿 구간은 걸음도 느리고 낮다(높이 0.7배, 정수 칸); fails_when=속도만 줄이거나 높이가 정수가 아니면(픽셀 흐림); why_new=새 걸음(#51에서 프레임 걸음으로); seam=none; no_claim=none beyond protects
+  it('느릿느릿 걸음은 높이 0.7배(정수로 반올림), 프레임 길이 1/0.6배', () => {
     const gait = getPestAnimal('rabbit').gait;
     const slow = paceGait(gait, 'slow');
     const peak = (g: typeof gait) =>
       Math.max(
-        ...Array.from({ length: 400 }, (_, i) =>
-          gaitLift({ gait: g, seconds: i / 100 }),
+        ...Array.from(
+          { length: 400 },
+          (_, i) => gaitFrame({ gait: g, seconds: i / 100 }).lift,
         ),
       );
-    expect(peak(slow) / peak(gait)).toBeCloseTo(0.7, 2);
-    expect(slow.perSecond).toBeCloseTo(gait.perSecond * 0.6);
+    expect(peak(slow)).toBe(Math.round(peak(gait) * 0.7));
+    expect(Number.isInteger(peak(slow))).toBe(true);
+    expect(slow.frameMs).toBeCloseTo(gait.frameMs / 0.6);
   });
 });
 
@@ -279,18 +276,28 @@ describe('제자리 동작(D50)', () => {
     expect(crouchAmount(2)).toBe(0);
   });
 
-  // Value: protects=다 웅크리면 그림이 가로 1.06배·세로 0.9배이고 좌우 뒤집기는 그대로; fails_when=비율이 바뀌거나 figurePose를 건너뛰면; why_new=새 자세; seam=none; no_claim=CSS 전환 모양
-  it('웅크린 그림 비율', () => {
-    expect(yardFigurePose({ hop: 0, facing: 0, flip: -1, squash: 1 })).toEqual({
-      flip: -1,
-      sx: 1.06,
-      sy: 0.9,
-    });
-    expect(yardFigurePose({ hop: 0, facing: 0, flip: 1, squash: 0 })).toEqual({
-      flip: 1,
-      sx: 1,
-      sy: 1,
-    });
+  // Value: protects=반 넘게 웅크리면 웅크림 자세 프레임, 폴짝은 깡충 프레임과 정수 높이(#51 D9); fails_when=웅크리기·폴짝이 자세를 바꾸지 않거나 높이가 정수가 아니면; why_new=몸 늘이기 대신 자세 프레임; seam=none; no_claim=그림 모양
+  it('웅크리기는 웅크림 자세, 폴짝은 깡충 자세와 정수 높이', () => {
+    for (const [kind, seen] of [
+      ['crouch', ['crouch']],
+      ['hop', ['crouch', 'stretch', 'air', 'land']],
+    ] as const) {
+      const a = animal('cat', { x: 180, y: 200 }, () => 0.5);
+      a.activity = {
+        kind: 'rest',
+        left: 20_000,
+        action: { kind, t: 0 },
+        nextAction: 3_000,
+      };
+      const poses = new Set<string>();
+      for (let i = 0; i < 2 / DT; i++) {
+        stepYard([a], DT, () => 0.5);
+        poses.add(a.pose);
+        expect(Number.isInteger(a.hop)).toBe(true);
+      }
+      for (const pose of seen) expect(poses).toContain(pose);
+      expect(a.pose).toBe('stand');
+    }
   });
 
   // Value: protects=쉬는 동안 2~4초마다 동작하고, 웅크리기는 끝까지 갔다 돌아온다; fails_when=간격·끝 처리가 빠지면; why_new=새 동작; seam=none; no_claim=none beyond protects

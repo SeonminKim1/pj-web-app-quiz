@@ -1,6 +1,6 @@
 /** @jsxRuntime automatic */
 import type { ReactElement } from 'react';
-import { PetPortrait } from './PetPortrait.tsx';
+import { IconPet } from './IconPet.tsx';
 
 type AppIconProps = { size?: number };
 
@@ -19,7 +19,7 @@ export function AppIcon({ size = 64 }: AppIconProps): ReactElement {
       focusable="false"
     >
       <rect width="512" height="512" rx="112" fill="#FF9EBB" />
-      <PetPortrait animal="rabbit" headOnly x={36} y={40} size={440} />
+      <IconPet animal="rabbit" headOnly x={36} y={40} size={440} />
     </svg>
   );
 }

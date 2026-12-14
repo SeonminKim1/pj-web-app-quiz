@@ -18,14 +18,16 @@ import {
   type PestSpot,
 } from '../lib/pest.ts';
 import {
-  gaitLift,
+  gaitFrame,
   getPestAnimal,
   type PestAnimal,
+  type PetPose,
 } from '../lib/pestAnimals.ts';
 import {
   areaBounds,
   clampToArea,
-  depthScale,
+  PEST_SCALE,
+  PEST_SIZE,
   fleeTarget,
   isDragStart,
   isInside,
@@ -46,11 +48,13 @@ import { useReducedMotion } from './useReducedMotion.ts';
 export type PestFrame = {
   x: number;
   y: number;
-  /** 뛰어오른 높이(px). */
+  /** 뛰어오른 높이(px, 그림 배율을 곱한 정수). */
   hop: number;
+  /** 그림 자세(설계 D9). 멈춰 있거나 움직임 줄이기면 서 있기. */
+  pose: PetPose;
   /** 바라보는 방향(라디안, 0 = 화면 쪽). */
   facing: number;
-  /** 화면에서 토끼 크기(px). 잡는 영역 크기에도 쓴다. */
+  /** 화면에서 그림 크기(px, 80 고정 — #51 D1). 잡는 영역 크기에도 쓴다. */
   size: number;
   area: Area;
   /** 시작 뒤 시간(초), 지금 반응이 시작된 뒤 시간(초). */
@@ -136,6 +140,7 @@ export function usePestMotion({
     moveTime: 0,
     facing: 0,
     hop: 0,
+    pose: 'stand' as PetPose,
     startedAt: 0,
     mood: 'idle' as PestMood,
     moodAt: 0,
@@ -172,8 +177,9 @@ export function usePestMotion({
       x: m.point.x,
       y: m.point.y,
       hop: m.hop,
+      pose: m.pose,
       facing: m.facing,
-      size: depthScale({ y: m.point.y, area: m.area }),
+      size: PEST_SIZE,
       area: m.area,
       time: (m.now - m.startedAt) / 1000,
       moodTime: (m.now - m.moodAt) / 1000,
@@ -209,7 +215,7 @@ export function usePestMotion({
       x: cover.left - area.left + cover.width / 2,
       y: cover.top - area.top + cover.height / 2,
     };
-    const size = depthScale({ y: center.y, area: m.area });
+    const size = PEST_SIZE;
     return clampToArea({
       point: { x: center.x, y: center.y + size * 0.35 },
       area: m.area,
@@ -266,7 +272,7 @@ export function usePestMotion({
       const a = area.getBoundingClientRect();
       const d = deck.getBoundingClientRect();
       const y = d.bottom - a.top;
-      const size = depthScale({ y, area: m.area });
+      const size = PEST_SIZE;
       // 카드 더미 왼쪽에 서서 카드를 기웃거린다.
       return clampToArea({
         point: { x: d.left - a.left - size * 0.3, y },
@@ -292,6 +298,7 @@ export function usePestMotion({
       m.home = inPlayground ? m.point : restPoint(m);
       m.target = m.home;
       m.hop = 0;
+      m.pose = 'stand';
       m.visiting = false;
       m.pending = undefined;
     } else {
@@ -414,10 +421,12 @@ export function usePestMotion({
         if (m.reducedMotion) {
           m.target = m.point;
           m.hop = 0;
+          m.pose = 'stand';
           return;
         }
         if (now < m.restUntil) {
           m.hop = 0;
+          m.pose = 'stand';
           m.resting = true;
           return;
         }
@@ -448,6 +457,7 @@ export function usePestMotion({
 
       if (!moving || !m.target) {
         m.hop = 0;
+        m.pose = 'stand';
         return;
       }
 
@@ -462,13 +472,17 @@ export function usePestMotion({
       }
       m.point = result.point;
       m.moveTime += dt;
-      m.hop =
+      const gaitNow =
         m.reducedMotion || result.arrived
-          ? 0
-          : gaitLift({ gait: animalRef.current.gait, seconds: m.moveTime });
+          ? { pose: 'stand' as const, lift: 0 }
+          : gaitFrame({ gait: animalRef.current.gait, seconds: m.moveTime });
+      m.hop = gaitNow.lift * PEST_SCALE;
+      m.pose = gaitNow.pose;
 
       if (result.arrived) {
         m.target = undefined;
+        // 멈추면 얼굴이 보이게 앞을 본다(좌우는 facingSide가 지난 방향을 유지). 뒷모습엔 반응이 안 보인다.
+        m.facing = 0;
         if (p.behavior === 'covering') {
           p.seat();
         } else if (p.behavior === 'fleeing') {
@@ -481,7 +495,6 @@ export function usePestMotion({
               ? PEST_TIMING.visitStay
               : lookAroundDelay({ random: randomRef.current }));
           m.visiting = false;
-          m.facing = 0;
         } else {
           // 움직임 줄이기에서는 목표 지점에 계속 머문다.
           m.target = m.point;
@@ -528,12 +541,14 @@ export function usePestMotion({
     (clientX: number, clientY: number): void => {
       const m = motion.current;
       const pointer = toArea(clientX, clientY);
-      const size = depthScale({ y: pointer.y, area: m.area });
+      const size = PEST_SIZE;
       m.point = clampToArea({
         point: { x: pointer.x, y: pointer.y + size * 0.4 },
         area: m.area,
       });
       m.hop = 0;
+      m.pose = 'stand';
+      m.facing = 0;
       emit();
     },
     [toArea, emit],

@@ -60,7 +60,7 @@ export function HatRow({ animal }: { animal: PetId }): ReactElement {
                   equipHat(animal, hat.id);
                 }}
               >
-                <RewardArt reward={hat} size={40} />
+                <RewardArt reward={hat} size={48} />
               </button>
             );
           }
@@ -80,7 +80,7 @@ export function HatRow({ animal }: { animal: PetId }): ReactElement {
               }
             >
               <span className={styles.faded} aria-hidden="true">
-                <RewardArt reward={hat} size={32} />
+                <RewardArt reward={hat} size={24} />
               </span>
               <span className={styles.source} aria-hidden="true">
                 {source}

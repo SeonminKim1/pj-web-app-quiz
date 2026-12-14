@@ -6,7 +6,6 @@ import {
   areaBounds,
   PEST_SIZE,
   clampToArea,
-  depthScale,
   fleeTarget,
   isInside,
   playgroundBounds,
@@ -17,7 +16,8 @@ import {
   stepToward,
   travelSpeed,
   YARD_TIMING,
-  figurePose,
+  facingSide,
+  PEST_SCALE,
   nextYardLeg,
   standingPoint,
   yardBounds,
@@ -51,11 +51,11 @@ describe('clampToArea', () => {
 describe('areaBounds', () => {
   it('몸 전체(크기·깡충 높이)가 영역 안에 들어온다', () => {
     const b = areaBounds(AREA);
-    expect(b.left).toBe(PEST_SIZE.near / 2);
-    expect(b.right).toBe(AREA.width - PEST_SIZE.near / 2);
+    expect(b.left).toBe(PEST_SIZE / 2);
+    expect(b.right).toBe(AREA.width - PEST_SIZE / 2);
     // 위쪽 끝에서도 머리 꼭대기(발밑 - 크기 - 깡충)가 0 이상.
     expect(
-      b.top - depthScale({ y: b.top, area: AREA }) - MAX_GAIT_LIFT,
+      b.top - PEST_SIZE - MAX_GAIT_LIFT * PEST_SCALE,
     ).toBeGreaterThanOrEqual(0);
     expect(b.bottom).toBeLessThan(AREA.height);
   });
@@ -123,8 +123,8 @@ describe('stepToward·travelSpeed', () => {
 });
 
 describe('playgroundBounds / isInside', () => {
-  // 놀이터 띠: 놀이 영역 맨 위 88px.
-  const BAND = { top: 0, bottom: 88 };
+  // 놀이터 띠: 놀이 영역 맨 위 104px.
+  const BAND = { top: 0, bottom: 104 };
 
   it('발밑은 몸 전체가 띠 안에 들어오는 높이부터 띠 아랫변 조금 위까지, 가로는 영역 그대로', () => {
     const pg = playgroundBounds({ area: AREA, ...BAND });
@@ -134,10 +134,8 @@ describe('playgroundBounds / isInside', () => {
     expect(pg.top).toBeLessThanOrEqual(pg.bottom);
     // 가장 높이 있을 때도 몸(그 높이의 크기 + 깡충)이 띠 윗변 아래에 있다.
     expect(
-      pg.top - depthScale({ y: pg.top, area: AREA }) - MAX_GAIT_LIFT,
+      pg.top - PEST_SIZE - MAX_GAIT_LIFT * PEST_SCALE,
     ).toBeGreaterThanOrEqual(BAND.top);
-    // 띠 안에서는 작게(약 60px) 보인다.
-    expect(depthScale({ y: pg.bottom, area: AREA })).toBeLessThan(64);
   });
 
   it('띠가 영역 아래쪽에 있어도 같은 규칙(윗변 아래, 아랫변 위)', () => {
@@ -205,16 +203,6 @@ describe('nudge', () => {
   });
 });
 
-describe('depthScale', () => {
-  it('위쪽 56px, 아래쪽 96px, 영역 크기가 0이면 가까운 크기', () => {
-    expect(depthScale({ y: 0, area: AREA })).toBe(PEST_SIZE.far);
-    expect(depthScale({ y: AREA.height, area: AREA })).toBe(PEST_SIZE.near);
-    expect(depthScale({ y: 300, area: { width: 0, height: 0 } })).toBe(
-      PEST_SIZE.near,
-    );
-  });
-});
-
 describe('spaceBelow', () => {
   it('내용 아래가 넉넉하면 몸이 내용과 겹치지 않는 높이부터 영역 아래까지', () => {
     const b = spaceBelow({ area: AREA, floor: 300 })!;
@@ -223,7 +211,7 @@ describe('spaceBelow', () => {
     expect(b.right).toBe(B.right);
     // 가장 높은 발밑에서도 몸 위쪽(크기 + 깡충)이 내용 아랫변 아래에 있다.
     expect(
-      b.top - depthScale({ y: b.top, area: AREA }) - MAX_GAIT_LIFT,
+      b.top - PEST_SIZE - MAX_GAIT_LIFT * PEST_SCALE,
     ).toBeGreaterThanOrEqual(300);
   });
 
@@ -235,25 +223,16 @@ describe('spaceBelow', () => {
   });
 });
 
-// Value: protects=뛰기·방향 모양이 풀이 화면과 마당에서 같다(D42); fails_when=떨림 방지(0.35)나 늘어남 비율이 바뀌면; why_new=PestLayer에서 꺼낸 공유 함수; seam=none; no_claim=그림 모양
-describe('figurePose', () => {
+// Value: protects=방향 바꾸기가 풀이 화면과 마당에서 같다(D42), 떨림 방지; fails_when=떨림 방지(0.35)가 바뀌거나 앞뒤로만 갈 때도 좌우가 바뀌면; why_new=PestLayer에서 꺼낸 공유 함수(#51에서 몸 늘이기를 빼고 좌우만); seam=none; no_claim=그림 모양
+describe('facingSide', () => {
   it.each([
-    // [hop, facing, 이전 flip] → [flip, sx, sy]
-    [0, Math.PI / 2, -1, 1, 1, 1], // 오른쪽으로 가면 오른쪽을 본다, 땅에서는 원래 모양
-    [0, -Math.PI / 2, 1, -1, 1, 1], // 왼쪽
-    [0, 0.2, -1, -1, 1, 1], // 거의 앞뒤로만 가면 방향을 바꾸지 않는다(떨림 방지)
-    [0.5, Math.PI / 2, 1, 1, 1, 1], // 0.5px 이하는 땅에 닿은 것으로
-    [6, Math.PI / 2, 1, 1, 0.975, 1.04], // 반쯤 뜨면 반만 늘어난다
-    [20, Math.PI / 2, 1, 1, 0.95, 1.08], // 12px 넘게 떠도 최대치
-  ])(
-    'hop %s, facing %s, flip %s → %s, %s, %s',
-    (hop, facing, flip, f, sx, sy) => {
-      const pose = figurePose({ hop, facing, flip });
-      expect(pose.flip).toBe(f);
-      expect(pose.sx).toBeCloseTo(sx);
-      expect(pose.sy).toBeCloseTo(sy);
-    },
-  );
+    // [facing, 이전 flip] → flip
+    [Math.PI / 2, -1, 1], // 오른쪽으로 가면 오른쪽을 본다
+    [-Math.PI / 2, 1, -1], // 왼쪽
+    [0.2, -1, -1], // 거의 앞뒤로만 가면 방향을 바꾸지 않는다(떨림 방지)
+  ])('facing %s, flip %s → %s', (facing, flip, f) => {
+    expect(facingSide({ facing, flip })).toBe(f);
+  });
 });
 
 // Value: protects=마당 동물의 발밑이 풀밭 위, 몸은 마당 안(50/60px 동물, O1); fails_when=PEST_SIZE(96px)를 쓰거나 하늘 띠를 무시하면; why_new=마당 범위가 새로 생김; seam=none; no_claim=실제 CSS 배치

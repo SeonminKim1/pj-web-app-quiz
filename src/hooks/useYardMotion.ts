@@ -12,6 +12,7 @@ import {
   type Box,
   type Point,
 } from '../lib/pestMotion.ts';
+import type { PetPose } from '../lib/pestAnimals.ts';
 import type { RandomFn } from '../lib/random.ts';
 import {
   crowdsSpot,
@@ -46,6 +47,8 @@ export type YardFrame = {
   facing: number;
   /** 웅크린 정도(0~1, 설계 D50). */
   squash: number;
+  /** 그림 자세(#51 설계 D9). 움직임 줄이기면 서 있기. */
+  pose: PetPose;
   size: number;
   /** 겹칠 때 순서: 풀밭 아래쪽(가까운 쪽)일수록 크다(D45). */
   z: number;
@@ -164,6 +167,7 @@ export function useYardMotion({
         hop: s.hop,
         facing: s.facing,
         squash: s.squash,
+        pose: reduced.current ? 'stand' : s.pose,
         size: animal.size,
         z: depthOrder(s.point.y, animal.front),
       };
@@ -200,6 +204,7 @@ export function useYardMotion({
       if (reduced.current) {
         s.point = standing(animal, animal.home) ?? s.point;
         s.hop = 0;
+        s.pose = 'stand';
         continue;
       }
       redirectHome(s, randomRef.current);
@@ -219,6 +224,7 @@ export function useYardMotion({
         s.hop = 0;
         s.facing = 0;
         s.squash = 0;
+        s.pose = 'stand';
         continue;
       }
       // 쫓기·자세 같은 하던 일은 버리고 서 있는 자리에서 새로 시작한다.

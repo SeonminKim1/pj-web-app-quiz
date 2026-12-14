@@ -2,7 +2,7 @@ import { useRef, useState, type ReactElement } from 'react';
 import { Link } from 'react-router';
 import { AppIcon } from '../components/AppIcon.tsx';
 import { PetPicker } from '../components/PetPicker.tsx';
-import { PetPortrait } from '../components/PetPortrait.tsx';
+import { PixelPet } from '../components/PixelPet.tsx';
 import { SettingsButton } from '../components/SettingsButton.tsx';
 import { useProgress } from '../hooks/useProgress.ts';
 import { useSettings } from '../hooks/useSettings.ts';
@@ -18,7 +18,8 @@ import { titleFor } from '../lib/titles.ts';
 import styles from './Page.module.css';
 
 /** 첫 화면: 앱 아이콘·로고, 보유 골드, 주제 카드(들어갈 수 없는 주제는 "준비 중"). */
-const SLIDE = getReward('big-slide')!;
+// 놀이터 입구 그림: 24px 버튼 안이라 24칸 작은 물건(정수배, #51 D1).
+const YARD_ICON = getReward('item-ball-pink')!;
 
 export function HomePage(): ReactElement {
   const {
@@ -52,11 +53,11 @@ export function HomePage(): ReactElement {
           aria-label={`방해꾼 바꾸기, 지금 ${getPestAnimal(settings.pet).label}`}
           onClick={() => setPicking(true)}
         >
-          <PetPortrait
+          <PixelPet
             animal={settings.pet}
             hat={hatOf({ progress, pet: settings.pet })}
             headOnly
-            size={28}
+            size={24}
           />
           방해꾼
         </button>
@@ -66,7 +67,7 @@ export function HomePage(): ReactElement {
           className={styles.heroYard}
           aria-label={newYardItems ? '놀이터, 새 물건 있음' : '놀이터'}
         >
-          <RewardArt reward={SLIDE} size={24} />
+          <RewardArt reward={YARD_ICON} size={24} />
           놀이터
           {newYardItems && <span className={styles.dot} aria-hidden="true" />}
         </Link>
@@ -89,11 +90,11 @@ export function HomePage(): ReactElement {
               )
               .map((animal, i) => (
                 <span key={animal.id} style={{ zIndex: 4 - i }}>
-                  <PetPortrait
+                  <PixelPet
                     animal={animal.id}
                     hat={hatOf({ progress, pet: animal.id })}
                     mood={i === 0 ? 'smug' : 'idle'}
-                    size={i === 0 ? 60 : 46}
+                    size={40}
                   />
                 </span>
               ))}

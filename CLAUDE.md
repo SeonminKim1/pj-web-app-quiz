@@ -63,8 +63,9 @@ Notion을 못 읽는 세션에서도 지킨다.
 - 주제 설정 `src/lib/quizTopics.ts`(풀이 방식, 힌트, 한 판 단위, 칭호, 보상 표, 공유). 화면은 주제 id가 아니라 이 설정으로 분기한다.
 - 문제 데이터 `data/nonsense.json`·`data/mbti.json` → `scripts/quiz-data/`가 검사하고 `public/data/quiz/`(생성물) 생성. MBTI 풀이 `src/lib/mbti.ts`·`MbtiAxesPicker`.
 - 공유 카드 `scripts/og/`·`scripts/og-pages.ts`(satori + resvg, Jua TTF 동봉).
-- 보상 `src/lib/rewards.ts`(보상 id는 진행에 남으니 이름을 바꾸거나 지우지 않는다), 칸 계산 `src/lib/album.ts`, 받기 기록 `src/hooks/useClaimRewards.ts`, 목록 칸 `StickerAlbum`, 그림 `RewardArt`.
-- 모자 `hatOf`·`equipHat`(`src/lib/progress.ts`), `HatRow`, `PetPortrait`의 `hat`(내 동물 그림에만. 앱 아이콘·공유 카드에는 넘기지 않는다).
+- 보상 `src/lib/rewards.ts`(보상 id는 진행에 남으니 이름을 바꾸거나 지우지 않는다), 칸 계산 `src/lib/album.ts`, 받기 기록 `src/hooks/useClaimRewards.ts`, 목록 칸 `StickerAlbum`, 그림 `RewardArt`(픽셀 격자 `src/lib/pixel/`: 엔진 `raster`, 네 색 `palette`, 보상 `rewardShapes`, 동물 `pets`).
+- 동물 그림: 앱 화면은 픽셀 `PixelPet`(움직이면 `PixelPetFrames`), 앱 아이콘·공유 카드는 SVG `IconPet`(앱 화면에서 쓰지 않는다, 테스트가 막음). 크기는 그림 칸의 정수배만.
+- 모자 `hatOf`·`equipHat`(`src/lib/progress.ts`), `HatRow`, `PixelPet`의 `hat`(내 동물 그림에만. 앱 아이콘·공유 카드에는 넘기지 않는다).
 - 놀이터 `/playground`(`YardPage`, 풀이 화면 위쪽 띠 `Playground.tsx`와 다름). 규칙 `buyItem`·`placeItem`(`progress.ts`), 마당 움직임 `useYardMotion`(동물 자리는 CSS가 아니라 이 hook이 정한다)과 프레임 규칙 `src/lib/yardMotion.ts`(`stepYard`, 순수 함수: 비켜 가기·쫓기·제자리 동작·좌우 0.4초 유지).
 - 방해꾼 `src/lib/pest.ts`·`pestAnimals.ts`·`pestMotion.ts`(순수 함수), `usePest`·`usePestMotion`, `PestLayer`. 움직임 줄이기 확인은 `prefersReducedMotion`·`useReducedMotion` 한 곳.
 - PWA `public/manifest.webmanifest`, `scripts/sw/worker.js` → `dist/sw.js`. 안드로이드 TWA `android/`(패키지 `com.quiznoriteo.app`).

@@ -50,10 +50,6 @@
   justify-content: center;
   margin: 0;
 }
-.restingPest svg {
-  width: 96px;
-  height: 96px;
-}
 .restingZ {
   position: absolute;
   top: 0;
@@ -201,10 +197,6 @@
     opacity: 1;
     transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy)));
   }
-}
-.resultPet svg {
-  width: 104px;
-  height: 104px;
 }
 .answerCard {
   display: grid;

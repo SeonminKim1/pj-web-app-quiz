@@ -125,8 +125,8 @@ function StickerCell({
   ]
     .filter(Boolean)
     .join(', ');
-  // 구석 스티커(S1): 넌센스 24px(큰 보상 28px), MBTI 32px.
-  const artSize = size === 'large' ? 32 : reward?.kind === 'big' ? 28 : 24;
+  // 구석 스티커(S1): 그림 칸의 정수배만(#51 D1·D6). 작은 것 24px, 큰 보상·MBTI 48px.
+  const artSize = size === 'large' || reward?.kind === 'big' ? 48 : 24;
   return (
     <button
       ref={buttonRef}

@@ -1,24 +1,21 @@
 /** @jsxRuntime automatic */
 // ↑ 빌드 스크립트(tsx, scripts/og/card.ts)도 이 그림을 그린다. tsx가 tsconfig의 jsx 설정을 쓰지 않아 파일에 적어 둔다.
 //
-// 방해꾼 그림(2D). 모든 동물이 같은 규칙으로 그린다:
+// 앱 아이콘·공유 카드 전용 SVG 동물 그림(설계 D5·D14). 앱 화면의 동물은 픽셀 그림 PixelPet이다
+// (IconPet.test.tsx가 앱 화면에서 가져다 쓰지 못하게 막는다). 그림 규칙:
 // - 머리가 몸보다 훨씬 크고(아기 비율), 몸은 작고 통통하다.
 // - 머리는 완벽한 원이 아니라 아래가 살짝 넓은 찹쌀떡 모양.
 // - 눈은 얼굴 아래쪽에 크게, 반짝임 두 개. 입은 작게.
 // - 선은 검정 대신 짙은 갈색, 볼은 번지는 볼 터치.
 // - 한쪽을 살짝 다르게(접힌 귀, 기운 꼬리) 해서 손으로 그린 느낌을 낸다.
-// 움직임(깜빡임·숨쉬기·착지)은 PestLayer의 CSS가 data-part를 보고 붙인다.
+// data-part는 그림의 부분 이름표다(지금 움직임을 붙이는 곳은 없다. 앱 아이콘 그림이 바뀌지 않게 남겨 둔다).
 import { useId, type ReactElement } from 'react';
-import { HatShape } from './RewardArt.tsx';
 import type { PestMood } from '../lib/pest.ts';
-import type { Reward } from '../lib/rewards.ts';
 import type { PetId } from '../types/settings.ts';
 
-type PetPortraitProps = {
+type IconPetProps = {
   animal: PetId;
   mood?: PestMood;
-  /** 쓰고 있는 모자(설계 OV7). 내 동물 그림만 넘기고, 앱 아이콘·공유 카드는 넘기지 않는다. */
-  hat?: Reward | undefined;
   /** 얼굴만(앱 아이콘). 몸 아래쪽을 잘라 머리를 크게 보인다. */
   headOnly?: boolean;
   /** 다른 SVG 안에 넣을 때의 자리와 크기(앱 아이콘). */
@@ -325,15 +322,14 @@ function Front({ animal }: { animal: PetId }): ReactElement | null {
   }
 }
 
-export function PetPortrait({
+export function IconPet({
   animal,
   mood = 'idle',
-  hat,
   headOnly = false,
   x,
   y,
   size = 56,
-}: PetPortraitProps): ReactElement {
+}: IconPetProps): ReactElement {
   // 같은 화면에 여러 장 있어도 그라데이션 id가 겹치지 않게.
   const id = `pet${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const p = PALETTE[animal];
@@ -399,8 +395,6 @@ export function PetPortrait({
         <Eyes mood={mood} />
         <Nose animal={animal} />
         <Mouth mood={mood} />
-        {/* 모자는 맨 나중에(귀·얼굴 위), 숨쉬기 묶음 안에 그려 같이 움직인다(설계 T1, OV2-1). */}
-        {hat && <HatShape reward={hat} />}
       </g>
     </svg>
   );

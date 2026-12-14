@@ -10,7 +10,7 @@ import { initWasm, Resvg } from '@resvg/resvg-wasm';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { AppIcon } from '../src/components/AppIcon.tsx';
-import { PetPortrait } from '../src/components/PetPortrait.tsx';
+import { IconPet } from '../src/components/IconPet.tsx';
 
 const BG = '#FF9EBB';
 
@@ -23,7 +23,7 @@ function squareIcon(petSize: number): string {
       'svg',
       { xmlns: 'http://www.w3.org/2000/svg', viewBox: '0 0 512 512' },
       createElement('rect', { width: 512, height: 512, fill: BG }),
-      createElement(PetPortrait, {
+      createElement(IconPet, {
         animal: 'rabbit',
         x,
         y,

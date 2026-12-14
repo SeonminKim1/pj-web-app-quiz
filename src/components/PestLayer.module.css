@@ -51,103 +51,61 @@
   transform-origin: 50% 95%;
 }
 
-.figure {
-  transition: transform 90ms ease-out;
-}
-
 .figure svg {
   display: block;
   width: 100%;
   height: 100%;
 }
 
-/* 숨쉬기: 몸이 살짝 부풀었다 가라앉는다(발밑 기준). */
-.jelly [data-part='figure'] {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
-  animation: breathe 2.6s ease-in-out infinite;
-}
+/* 픽셀 그림은 늘이거나 돌리지 않고(#51 D1) 2px(그림 한 칸) 단위로만 옮긴다. 좌우 뒤집기도 바로 바뀐다. */
 
-/* 깜빡임: 4.2초마다 한 번(뜬 눈 표정일 때만 data-part="eyes"가 있다). */
-.jelly [data-part='eyes'] {
-  transform-box: fill-box;
-  transform-origin: 50% 50%;
-  animation: blink 4.2s ease-in-out infinite;
-}
-
-/* 간식을 먹을 때: 오물오물 세 번. */
+/* 간식을 먹을 때: 오물오물 세 번(한 칸 내려앉기). */
 .munch {
   width: 100%;
   height: 100%;
   transform-origin: 50% 95%;
-  animation: munch 260ms ease-in-out 200ms 3;
+  animation: munch 260ms steps(1, end) 200ms 3;
 }
 
 @keyframes munch {
   50% {
-    transform: scale(1.08, 0.9);
+    transform: translateY(2px);
   }
 }
 
-/* 표정이 바뀔 때 통통. */
+/* 표정이 바뀔 때 통통(두 칸 올랐다 내려온다). */
 .pop {
-  animation: pop 320ms cubic-bezier(0.16, 1, 0.3, 1);
+  animation: pop 320ms steps(1, end);
 }
 
-/* 빙글빙글(쫓겨난 직후). */
+/* 어질어질(쫓겨난 직후): 좌우로 한 칸씩 비틀. */
 .jelly[data-dizzy='true'] .pop {
-  animation: wobble 700ms ease-in-out infinite;
-}
-
-@keyframes breathe {
-  0%,
-  100% {
-    transform: scale(1, 1);
-  }
-  50% {
-    transform: scale(1.015, 1.035);
-  }
-}
-
-@keyframes blink {
-  0%,
-  92%,
-  100% {
-    transform: scaleY(1);
-  }
-  95% {
-    transform: scaleY(0.1);
-  }
+  animation: wobble 700ms steps(1, end) infinite;
 }
 
 @keyframes pop {
   0% {
-    transform: scale(0.88, 1.1);
+    transform: translateY(-4px);
   }
-  60% {
-    transform: scale(1.06, 0.95);
+  50% {
+    transform: translateY(-2px);
   }
   100% {
-    transform: scale(1, 1);
+    transform: none;
   }
 }
 
 @keyframes wobble {
   0%,
   100% {
-    transform: rotate(-8deg);
+    transform: translateX(-2px);
   }
   50% {
-    transform: rotate(8deg);
+    transform: translateX(2px);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .figure {
-    transition: none;
-  }
-  .jelly [data-part='figure'],
-  .jelly [data-part='eyes'],
   .pop,
   .munch,
   .jelly[data-dizzy='true'] .pop {

@@ -161,6 +161,20 @@ SITE_ORIGIN=http://localhost:4173 npm run build:og -- --only 23,41,m12
 3. 공유하려면 겹치지 않는 주소 앞부분(`q`, `m` 말고)을 정하고 위 레시피대로 `register-ids`를 돌립니다. 등록부는 `data/share/<id>-published-ids.json`에 생깁니다.
 4. 새 풀이 방식이 필요하면 `PlayMode`에 더하고, `quizTopics.ts`의 `IMPLEMENTED_PLAY_MODES`, 데이터 검사(`scripts/quiz-data/check.ts`의 정답 규칙), 풀이 부품(예: `MbtiAxesPicker`)을 함께 만듭니다.
 
+### 새 모자·물건 그림 추가하기
+
+그림은 모두 코드가 칸 격자로 그립니다(직접 그림, 외부 이미지·에셋 없음). 엔진은 `src/lib/pixel/raster.ts`, 보상 그림은 `src/lib/pixel/rewardShapes.ts`, 동물은 `src/lib/pixel/pets.ts`입니다.
+
+1. `src/lib/rewards.ts`의 `SHAPE_NAMES`에 모양 이름을 더하고, 주제 보상 표(또는 `MBTI_REWARDS`)에 id를 넣습니다(`hat-<모양>-<색>`, `item-<모양>-<색>`, `big-<모양>`). 이미 있는 id는 바꾸거나 지우지 않습니다.
+2. `rewardShapes.ts`의 `HATS`·`ITEMS`·`BIGS` 표에 같은 이름으로 그림 함수를 더합니다.
+   - 모자·작은 물건은 24×24칸이고, 색 대신 4칸 자리 표시 `SLOT`(`S[0]` 밝음, `S[1]` 기본, `S[2]` 그늘, `S[3]` 진한 그늘)으로 칠합니다. 분홍·민트·노랑·하늘 네 색은 `palette.ts`가 채워 주니 그림은 하나만 그립니다. 윤곽선(잉크)·흰 빛 점·나뭇잎처럼 색이 바뀌지 않는 부분은 실제 색으로 칠합니다.
+   - 모자는 아래 끝을 y≈19.5, 가운데를 x=12에 맞춥니다. 같은 함수가 동물에게 씌우는 16×12칸 "쓴 모양"도 만들고, 머리 점(`headPoint`)에 얹습니다.
+   - 큰 물건은 48×48칸, 실제 색으로 칠합니다.
+   - 끈·밧줄처럼 가는 선은 `after`에 둡니다(테두리 뒤에 그려 두꺼워지지 않게).
+3. 그림을 화면에 놓을 때 크기는 칸 수의 정수배만 씁니다(작은 것 24·48·96px, 큰 것 48·96px, 동물 40·80px, 머리만 24px). 정수배가 아니면 `PixelSvg`가 오류를 냅니다.
+4. `npm test`를 돌립니다. `src/lib/pixel/pixel.test.ts`가 모든 보상에 그림이 있는지, 네 색이 같은 모양인지, 모자가 모든 동물·자세의 그림 안에 들어오는지 확인합니다.
+5. 눈으로 확인: `npm run dev`로 스티커첩·놀이터·모자 고르기를 열어 봅니다.
+
 ## 통계 (GoatCounter)
 
 `site.config.json`의 `GOATCOUNTER_CODE`가 비어 있으면 통계를 보내지 않습니다. 스크립트는 고정 사본 `public/count.js`를 씁니다.

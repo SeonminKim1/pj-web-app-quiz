@@ -319,8 +319,6 @@ describe('/q/:id 모자', () => {
     });
     renderWithStore('/q/11/', store);
     const pest = await screen.findByTestId('pest-2d');
-    expect(
-      pest.querySelector('[data-part="hat"][data-reward="hat-crown-sky"]'),
-    ).not.toBeNull();
+    expect(pest.querySelector('[data-hat="hat-crown-sky"]')).not.toBeNull();
   });
 });

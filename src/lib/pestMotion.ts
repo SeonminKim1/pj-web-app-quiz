@@ -9,8 +9,12 @@ export type Point = { x: number; y: number };
 /** 놀이 영역 크기. */
 export type Area = { width: number; height: number };
 
-/** 화면에서 토끼 크기(px): 영역 위쪽(멀리)일수록 작고 아래쪽(가까이)일수록 크다. */
-export const PEST_SIZE = { far: 56, near: 96 } as const;
+/** 방해꾼 그림 배율(40칸 그림의 2배)과 화면 크기(px). 원근 크기는 없다(#51 설계 D1: 정수배만). */
+export const PEST_SCALE = 2;
+export const PEST_SIZE = 40 * PEST_SCALE;
+
+/** 걸음으로 뜨는 가장 높은 화면 px. */
+const PEST_LIFT = MAX_GAIT_LIFT * PEST_SCALE;
 
 /** 끌기로 볼 최소 이동 거리(px). */
 export const DRAG_THRESHOLD = 8;
@@ -31,16 +35,11 @@ const BOTTOM_GAP = 8;
 
 /**
  * 동물 몸 전체(크기·걸음으로 뜬 높이 포함)가 영역 안에 들어오는 발밑 점의 범위.
- * 가로는 가장 클 때 몸 폭의 절반, 위쪽은 그 높이의 크기 + 깡충 높이만큼 띄운다.
- * 영역이 너무 작으면 가운데 한 점.
+ * 가로는 몸 폭의 절반, 위쪽은 크기 + 깡충 높이만큼 띄운다. 영역이 너무 작으면 가운데 한 점.
  */
 export function areaBounds(area: Area): Bounds {
-  const half = PEST_SIZE.near / 2;
-  const grow = (PEST_SIZE.near - PEST_SIZE.far) / Math.max(1, area.height);
-  const top =
-    grow < 1
-      ? Math.ceil((PEST_SIZE.far + MAX_GAIT_LIFT) / (1 - grow))
-      : area.height;
+  const half = PEST_SIZE / 2;
+  const top = PEST_SIZE + PEST_LIFT;
   const bottom = area.height - BOTTOM_GAP;
   const [left, right] =
     area.width >= half * 2
@@ -87,13 +86,10 @@ export function playgroundBounds({
 }): Bounds {
   const b = areaBounds(area);
   const maxY = clamp(bottom - PLAYGROUND_FOOT_GAP, b.top, b.bottom);
-  // y − depthScale(y) − 깡충 ≥ top 을 y로 푼다(depthScale은 y에 대해 1차).
-  const grow =
-    area.height > 0 ? (PEST_SIZE.near - PEST_SIZE.far) / area.height : 0;
-  const fitTop =
-    grow < 1 ? (top + PEST_SIZE.far + MAX_GAIT_LIFT) / (1 - grow) : maxY;
+  // 발밑 y − 크기 − 깡충 ≥ 띠 윗변.
+  const fitTop = top + PEST_SIZE + PEST_LIFT;
   // 띠가 몸보다 낮으면(영역이 아주 짧을 때) 아래 한 줄에서 걷고 몸 위쪽이 띠 밖으로 나온다.
-  // 지금 화면(88px 띠, 영역 높이 300px 이상)에서는 생기지 않는다.
+  // 지금 화면(104px 띠, 영역 높이 300px 이상)에서는 생기지 않는다.
   const minY = clamp(Math.ceil(fitTop), b.top, maxY);
   return { ...b, top: minY, bottom: maxY };
 }
@@ -114,12 +110,8 @@ export function spaceBelow({
   floor: number;
 }): Bounds | undefined {
   const b = areaBounds(area);
-  const grow =
-    area.height > 0 ? (PEST_SIZE.near - PEST_SIZE.far) / area.height : 1;
-  if (grow >= 1) return undefined;
-  const fitTop = Math.ceil(
-    (floor + FLOOR_GAP + PEST_SIZE.far + MAX_GAIT_LIFT) / (1 - grow),
-  );
+  if (area.height <= 0) return undefined;
+  const fitTop = Math.ceil(floor + FLOOR_GAP + PEST_SIZE + PEST_LIFT);
   if (fitTop > b.bottom) return undefined;
   return { ...b, top: Math.max(b.top, fitTop) };
 }
@@ -253,38 +245,28 @@ export function nudge({
   return clampToArea({ point: { x: point.x + d.x, y: point.y + d.y }, area });
 }
 
-/** 그 높이(y)에서 화면에 보이는 토끼 크기(px). 위쪽 56 → 아래쪽 96. */
-export function depthScale({ y, area }: { y: number; area: Area }): number {
-  const ratio = area.height > 0 ? clamp(y / area.height, 0, 1) : 1;
-  return PEST_SIZE.far + (PEST_SIZE.near - PEST_SIZE.far) * ratio;
-}
-
 /**
- * 뛰는 높이·가는 방향에 따른 몸 모양(풀이 화면 방해꾼과 놀이터 동물이 같이 쓴다, 설계 D42).
- * 옆으로 충분히 움직일 때만 방향을 바꿔(|sin| > 0.35) 떨리지 않게 하고, 뜨면 길쭉, 땅에 닿으면 원래대로.
- * flip은 직전 방향(1 = 오른쪽, -1 = 왼쪽)이고 새 방향을 돌려준다.
+ * 가는 방향에 따른 좌우(풀이 화면 방해꾼과 놀이터 동물이 같이 쓴다, 설계 D42).
+ * 옆으로 충분히 움직일 때만 방향을 바꿔(|sin| > 0.35) 떨리지 않게 한다.
+ * flip은 직전 방향(1 = 오른쪽, -1 = 왼쪽)이고 새 방향을 돌려준다. 몸을 늘이거나 줄이지 않는다
+ * (픽셀이 흐려지지 않게 자세 프레임이 대신한다, #51 설계 D9).
  */
-export function figurePose({
-  hop,
+export function facingSide({
   facing,
   flip,
 }: {
-  hop: number;
   facing: number;
   flip: number;
-}): { flip: number; sx: number; sy: number } {
+}): number {
   const side = Math.sin(facing);
-  const next = side > 0.35 ? 1 : side < -0.35 ? -1 : flip;
-  if (hop <= 0.5) return { flip: next, sx: 1, sy: 1 };
-  const stretch = Math.min(hop, 12) / 12;
-  return { flip: next, sx: 1 - 0.05 * stretch, sy: 1 + 0.08 * stretch };
+  return side > 0.35 ? 1 : side < -0.35 ? -1 : flip;
 }
 
 /** 놀이터(마당) 안의 상자(마당 왼쪽 위 기준 px). */
 export type Box = { left: number; top: number; width: number; height: number };
 
-/** 마당 동물 그림 크기(px): 고른 방해꾼은 조금 크게(설계 D18). */
-export const YARD_PET_SIZE = { front: 60, other: 50 } as const;
+/** 마당 동물 그림 크기(px): 40칸 그림 1배(#51 설계 D1, 마당은 1배 장면). */
+export const YARD_PET_SIZE = 40;
 
 /** 마당 동물의 머무는 시간(ms)과 산책 횟수(설계 D40). */
 export const YARD_TIMING = {

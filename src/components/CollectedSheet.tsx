@@ -40,7 +40,7 @@ export function CollectedSheet({
         >
           {rewards.slice(0, SHOWN).map((reward) => (
             <span key={reward.id} className={styles.sticker}>
-              <RewardArt reward={reward} size={44} />
+              <RewardArt reward={reward} size={48} />
             </span>
           ))}
           {rest > 0 && <span className={styles.more}>+{rest}</span>}

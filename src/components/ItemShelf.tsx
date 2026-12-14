@@ -15,7 +15,7 @@ import {
 import { josa } from '../lib/shareLink.ts';
 import type { PetId } from '../types/settings.ts';
 import { HatRow } from './HatRow.tsx';
-import { PetPortrait } from './PetPortrait.tsx';
+import { PixelPet } from './PixelPet.tsx';
 import { RewardArt } from './RewardArt.tsx';
 import styles from './ItemShelf.module.css';
 
@@ -71,11 +71,11 @@ export function ItemShelf({
             role="img"
             aria-label={`${josa(getPestAnimal(fan).label, '이', '가')} 좋아해요`}
           >
-            <PetPortrait animal={fan} headOnly size={24} />
+            <PixelPet animal={fan} headOnly size={24} />
           </span>
         )}
         <span className={styles.art} aria-hidden="true">
-          <RewardArt reward={item} size={56} />
+          <RewardArt reward={item} size={48} />
         </span>
         <span className={styles.name}>{item.name}</span>
         {action}

@@ -85,38 +85,38 @@ it('털실 공이 두 칸에 있으면 고양이는 앞 번호 칸 옆에 선다
     layer: LAYER_IN_YARD,
     cell: 1,
     slot: 1,
-    size: 50,
+    size: 40,
   });
   const cat = at('cat');
-  expect(cat.left).toBeCloseTo(spot.x - 25);
-  expect(cat.top).toBeCloseTo(spot.y - 50);
+  expect(cat.left).toBeCloseTo(spot.x - 20);
+  expect(cat.top).toBeCloseTo(spot.y - 40);
 });
 
-// Value: protects=고른 방해꾼은 아래 줄 맨 끝 자리에 60px로 선다(D18, PR ③ 순서); fails_when=정렬 비교가 틀리거나 크기를 바꾸면; why_new=hook 테스트는 slot·size를 직접 넣음; seam=none; no_claim=실제 CSS 배치(getBoundingClientRect 대역)
-it('고른 방해꾼은 아래 줄 맨 끝 자리에 크게 선다(움직임 줄이기)', () => {
+// Value: protects=고른 방해꾼은 아래 줄 맨 끝 자리에 선다(D18, PR ③ 순서), 마당 동물은 모두 40px(#51 D1 1배); fails_when=정렬 비교가 틀리거나 크기를 정수배가 아닌 값으로 바꾸면; why_new=hook 테스트는 slot·size를 직접 넣음; seam=none; no_claim=실제 CSS 배치(getBoundingClientRect 대역)
+it('고른 방해꾼은 아래 줄 맨 끝 자리에 선다(움직임 줄이기)', () => {
   const at = renderYard(Array(6).fill(undefined), 'dog');
   const dogSpot = standingPoint({
     layer: LAYER_IN_YARD,
     cell: undefined,
     slot: 3,
-    size: 60,
+    size: 40,
   });
   const dog = at('dog');
-  expect(dog.left).toBeCloseTo(dogSpot.x - 30);
-  expect(dog.top).toBeCloseTo(dogSpot.y - 60);
+  expect(dog.left).toBeCloseTo(dogSpot.x - 20);
+  expect(dog.top).toBeCloseTo(dogSpot.y - 40);
   const rabbitSpot = standingPoint({
     layer: LAYER_IN_YARD,
     cell: undefined,
     slot: 0,
-    size: 50,
+    size: 40,
   });
   const rabbit = at('rabbit');
-  expect(rabbit.left).toBeCloseTo(rabbitSpot.x - 25);
-  expect(rabbit.top).toBeCloseTo(rabbitSpot.y - 50);
+  expect(rabbit.left).toBeCloseTo(rabbitSpot.x - 20);
+  expect(rabbit.top).toBeCloseTo(rabbitSpot.y - 40);
 });
 
-// Value: protects=웅크린 프레임(squash 1)이 그림에 scale(1.06, 0.9)로 그려지고, 펴면 scale(1, 1)로 돌아온다(D50, E3); fails_when=YardAnimal이 squash를 yardFigurePose에 안 넘기거나 figurePose로 되돌리면; why_new=hook 테스트는 프레임 값만, yardFigurePose 테스트는 계산만 봄; seam=none; no_claim=CSS transition·실제 그림 모양(프레임은 가짜 motion이 넣음)
-it('웅크린 프레임이 오면 그림이 납작해지고, 펴면 돌아온다', () => {
+// Value: protects=프레임의 자세·방향대로 픽셀 프레임 하나만 보이고(웅크림, 뒷모습), 좌우는 뒤집기로만(#51 D9, D50); fails_when=YardAnimal이 pose를 무시하거나 몸을 늘이고 줄이면(픽셀 흐림); why_new=몸 늘이기가 자세 프레임으로 바뀜; seam=none; no_claim=CSS transition·실제 그림 모양(프레임은 가짜 motion이 넣음)
+it('프레임 자세와 방향대로 그림 프레임 하나만 보인다', () => {
   const listeners = new Map<PetId, (frame: YardFrame) => void>();
   fake.motion = {
     subscribe: (id, listener) => {
@@ -137,9 +137,17 @@ it('웅크린 프레임이 오면 그림이 납작해지고, 펴면 돌아온다
   const figure = container
     .querySelector('[data-animal="cat"]')!
     .closest<HTMLElement>('[data-by-item]')!.firstElementChild as HTMLElement;
-  const frame = { x: 100, y: 200, hop: 0, facing: 0, size: 50, z: 1 };
-  listeners.get('cat')!({ ...frame, squash: 1 });
-  expect(figure.style.transform).toBe('scale(1.06, 0.9)');
-  listeners.get('cat')!({ ...frame, squash: 0 });
-  expect(figure.style.transform).toBe('scale(1)'); // jsdom은 scale(1, 1)을 scale(1)로 줄여 둔다
+  const shown = (): string[] =>
+    [...figure.querySelectorAll<SVGElement>('[data-frame]')]
+      .filter((svg) => svg.style.display !== 'none')
+      .map((svg) => svg.dataset.frame!);
+  const frame = { x: 100, y: 200, hop: 0, size: 40, z: 1, squash: 0 };
+  listeners.get('cat')!({ ...frame, facing: 0, pose: 'crouch', squash: 1 });
+  expect(shown()).toEqual(['front-crouch']);
+  listeners.get('cat')!({ ...frame, facing: Math.PI, pose: 'stand' });
+  expect(shown()).toEqual(['back-stand']);
+  // 오른쪽으로 가면 왼쪽을 보는 그림을 뒤집기만 한다.
+  listeners.get('cat')!({ ...frame, facing: Math.PI / 2, pose: 'walkA' });
+  expect(shown()).toEqual(['front-walkA']);
+  expect(figure.style.transform).toBe('scaleX(-1)');
 });

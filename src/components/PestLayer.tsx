@@ -8,12 +8,13 @@ import {
   type RefObject,
 } from 'react';
 import type { PestMotion } from '../hooks/usePestMotion.ts';
-import { figurePose } from '../lib/pestMotion.ts';
+import { facingSide, PEST_SIZE } from '../lib/pestMotion.ts';
 import type { PestBehavior, PestMood } from '../lib/pest.ts';
 import styles from './PestLayer.module.css';
 import { DragCue } from './DragCue.tsx';
 import { FeedEffect } from './FeedEffect.tsx';
-import { PetPortrait } from './PetPortrait.tsx';
+import { showFrame, viewOf } from '../lib/pixel/frames.ts';
+import { PixelPetFrames } from './PixelPet.tsx';
 import type { PetId } from '../types/settings.ts';
 
 type PestLayerProps = {
@@ -149,10 +150,10 @@ export function PestLayer({
       }
       const figure = figureRef.current;
       if (figure) {
-        // 가는 쪽을 보고, 뜨면 길쭉(transform-origin은 발밑). 마당 동물과 같은 계산(figurePose).
-        const pose = figurePose({ hop, facing, flip });
-        flip = pose.flip;
-        figure.style.transform = `scale(${pose.sx * flip}, ${pose.sy})`;
+        // 가는 쪽을 본다(그림은 왼쪽을 봄, 마당 동물과 같은 계산). 몸 모양은 자세 프레임이 맡는다(#51 D9).
+        flip = facingSide({ facing, flip });
+        figure.style.transform = `scaleX(${-flip})`;
+        showFrame(figure, viewOf(facing), frame.pose);
       }
     });
   }, [motion]);
@@ -175,7 +176,12 @@ export function PestLayer({
             key={`${mood}-${fedId}`}
             className={mood === 'happy' ? styles.munch : styles.pop}
           >
-            <PetPortrait animal={animal} mood={mood} hat={hat} />
+            <PixelPetFrames
+              animal={animal}
+              mood={mood}
+              hat={hat}
+              size={PEST_SIZE}
+            />
           </div>
         </div>
         {fedId > 0 && <FeedEffect key={fedId} animal={animal} />}

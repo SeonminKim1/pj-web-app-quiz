@@ -69,7 +69,8 @@ describe('PestLayer', () => {
     expect(motion.subscribe).toHaveBeenCalled();
   });
 
-  it('프레임마다 위치를 옮기고, 가는 쪽을 보고, 뜨면 길쭉해진다', () => {
+  // Value: protects=프레임마다 위치를 옮기고, 가는 쪽으로 좌우만 뒤집고, 자세·방향 프레임 하나만 보인다(#51 D9, 뜨면 높이만큼 위로); fails_when=몸을 늘이고 줄이거나(픽셀 흐림) pose를 무시하면; why_new=몸 늘이기가 자세 프레임으로 바뀜; seam=none; no_claim=실제 그림 모양
+  it('프레임마다 위치를 옮기고, 가는 쪽을 보고, 자세 프레임을 바꾼다', () => {
     let push: ((frame: unknown) => void) | undefined;
     const motion = fakeMotion();
     motion.subscribe = vi.fn((fn) => {
@@ -79,16 +80,29 @@ describe('PestLayer', () => {
     renderLayer({ motion, line: undefined });
     const jelly = screen.getByTestId('pest-2d');
     const figure = jelly.firstElementChild as HTMLElement;
+    const shown = (): string[] =>
+      [...figure.querySelectorAll<SVGElement>('[data-frame]')]
+        .filter((svg) => svg.style.display !== 'none')
+        .map((svg) => svg.dataset.frame!);
     const area = { width: 360, height: 400 };
+    const base = { y: 200, size: 80, area };
     act(() =>
-      push?.({ x: 100, y: 200, hop: 0, size: 80, area, facing: -Math.PI / 2 }),
+      push?.({ ...base, x: 100, hop: 0, pose: 'stand', facing: -Math.PI / 2 }),
     );
     expect(jelly.style.transform).toBe('translate(60px, 120px)');
-    expect(figure.style.transform).toBe('scale(-1, 1)');
+    // 그림은 왼쪽을 본다: 왼쪽으로 가면 뒤집지 않는다.
+    expect(figure.style.transform).toBe('scaleX(1)');
+    expect(shown()).toEqual(['front-stand']);
     act(() =>
-      push?.({ x: 120, y: 200, hop: 12, size: 80, area, facing: Math.PI / 2 }),
+      push?.({ ...base, x: 120, hop: 14, pose: 'air', facing: Math.PI / 2 }),
     );
-    expect(figure.style.transform).toBe('scale(0.95, 1.08)');
+    expect(jelly.style.transform).toBe('translate(80px, 106px)');
+    expect(figure.style.transform).toBe('scaleX(-1)');
+    expect(shown()).toEqual(['front-air']);
+    act(() =>
+      push?.({ ...base, x: 120, hop: 0, pose: 'land', facing: Math.PI }),
+    );
+    expect(shown()).toEqual(['back-land']);
   });
 
   it('표정이 바뀌면 그 표정으로 다시 그린다', () => {

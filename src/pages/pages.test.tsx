@@ -529,16 +529,14 @@ describe('방해꾼', () => {
     });
   }
 
-  // Value: protects=씌운 모자가 첫 화면 방해꾼 버튼 얼굴에 보인다(OV2-11); fails_when=HomePage가 PetPortrait에 hat을 넘기지 않으면; why_new=시트 테스트는 벗긴 뒤 모자가 없음만 보고, 쓴 모자가 보이는지는 안 봄; seam=none; no_claim=모자 위치·크기
+  // Value: protects=씌운 모자가 첫 화면 방해꾼 버튼 얼굴에 보인다(OV2-11); fails_when=HomePage가 PixelPet에 hat을 넘기지 않으면; why_new=시트 테스트는 벗긴 뒤 모자가 없음만 보고, 쓴 모자가 보이는지는 안 봄; seam=none; no_claim=모자 위치·크기
   it('씌운 모자가 첫 화면 방해꾼 버튼에 보인다', async () => {
     saveWornHat();
     renderAt('/');
     const button = await screen.findByRole('button', {
       name: '방해꾼 바꾸기, 지금 토끼',
     });
-    expect(
-      button.querySelector('[data-part="hat"][data-reward="hat-crown-sky"]'),
-    ).not.toBeNull();
+    expect(button.querySelector('[data-hat="hat-crown-sky"]')).not.toBeNull();
   });
 
   // Value: protects=스테이지 풀이 중 방해꾼이 씌운 모자를 쓰고 논다(OV2-11); fails_when=StagePlayPage가 PestLayer에 hat을 넘기지 않거나 hatOf를 다른 동물로 부르면; why_new=풀이 화면 모자를 보는 테스트가 없음; seam=none; no_claim=움직일 때 모자가 따라가는 모양
@@ -547,9 +545,7 @@ describe('방해꾼', () => {
     renderAt('/topics/nonsense/stages/2');
     await screen.findByText('지구가 제일 힘들었던 시기는?');
     expect(
-      screen
-        .getByTestId('pest-2d')
-        .querySelector('[data-part="hat"][data-reward="hat-crown-sky"]'),
+      screen.getByTestId('pest-2d').querySelector('[data-hat="hat-crown-sky"]'),
     ).not.toBeNull();
   });
 
@@ -611,7 +607,7 @@ describe('스티커 보상', () => {
     expect(result).toHaveTextContent('토끼가 쓰고 있어요');
     expect(
       result.querySelector(
-        '[data-animal="rabbit"] [data-reward="hat-ribbon-pink"]',
+        '[data-animal="rabbit"][data-hat="hat-ribbon-pink"]',
       ),
     ).not.toBeNull();
     expect(store.load().equipped).toEqual({ rabbit: 'hat-ribbon-pink' });

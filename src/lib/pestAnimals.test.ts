@@ -3,7 +3,7 @@ import type { PetId } from '../types/settings.ts';
 import {
   MAX_GAIT_LIFT,
   PEST_ANIMALS,
-  gaitLift,
+  gaitFrame,
   getPestAnimal,
   isPetId,
   nextCoverDelayFor,
@@ -59,19 +59,39 @@ describe('isPetId / getPestAnimal', () => {
   });
 });
 
-describe('gaitLift', () => {
-  it('땅에서 시작하고 0 이상, 그 걸음의 높이를 넘지 않는다', () => {
-    for (const animal of PEST_ANIMALS) {
-      expect(gaitLift({ gait: animal.gait, seconds: 0 })).toBe(0);
-      const max =
-        animal.gait.kind === 'hop' ? animal.gait.height : animal.gait.bob;
+// Value: protects=걸음 프레임(#51 D9): 깡충은 웅크림→뻗음→공중→착지 순서와 정수 높이, 걷기는 다리 두 장에 뜨지 않음, 프레임 길이가 시범 값; fails_when=순서·길이가 바뀌거나 강아지·고양이가 다시 뜨거나 높이가 정수가 아니면; why_new=걸음이 bob/hop 곡선에서 프레임으로 바뀜; seam=none; no_claim=그림 모양
+describe('gaitFrame', () => {
+  it('자세 순서·높이·프레임 길이', () => {
+    const rabbit = getPestAnimal('rabbit').gait;
+    expect(rabbit.frameMs).toBe(100);
+    expect(
+      [0, 0.1, 0.2, 0.3, 0.4].map((s) =>
+        gaitFrame({ gait: rabbit, seconds: s }),
+      ),
+    ).toEqual([
+      { pose: 'crouch', lift: 0 },
+      { pose: 'stretch', lift: 3 },
+      { pose: 'air', lift: 7 },
+      { pose: 'land', lift: 1 },
+      { pose: 'crouch', lift: 0 },
+    ]);
+    for (const id of ['dog', 'cat'] as const) {
+      const gait = getPestAnimal(id).gait;
+      const poses = [0, 1, 2].map((i) =>
+        gaitFrame({ gait, seconds: (i * gait.frameMs) / 1000 }),
+      );
+      expect(poses.map((p) => p.pose)).toEqual(['walkA', 'walkB', 'walkA']);
+      expect(poses.every((p) => p.lift === 0)).toBe(true);
+    }
+    expect(getPestAnimal('dog').gait.frameMs).toBe(160);
+    expect(getPestAnimal('cat').gait.frameMs).toBe(220);
+    expect(getPestAnimal('squirrel').gait.frameMs).toBe(60);
+    for (const animal of PEST_ANIMALS)
       for (const t of [0.05, 0.13, 0.5, 1.7]) {
-        const lift = gaitLift({ gait: animal.gait, seconds: t });
-        expect(lift).toBeGreaterThanOrEqual(0);
-        expect(lift).toBeLessThanOrEqual(max);
+        const { lift } = gaitFrame({ gait: animal.gait, seconds: t });
+        expect(Number.isInteger(lift)).toBe(true);
         expect(lift).toBeLessThanOrEqual(MAX_GAIT_LIFT);
       }
-    }
   });
 });
 

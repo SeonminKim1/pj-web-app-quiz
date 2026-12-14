@@ -1,6 +1,6 @@
 // OG 카드 그리기: satori(요소 → SVG) → resvg-wasm(SVG → PNG). 설계 문서 "OG 이미지".
 // - 1200×630. 글자는 가운데 630×630 안전 영역 안에만(카톡이 정사각형으로 자르는 경우).
-// - 이미지 안에는 이모지를 쓰지 않는다(폰트에 없음). 방해꾼 그림은 앱의 PetPortrait SVG를 그대로 쓴다.
+// - 이미지 안에는 이모지를 쓰지 않는다(폰트에 없음). 방해꾼 그림은 앱 아이콘용 IconPet SVG를 그대로 쓴다.
 // - 글자 줄은 fitCardText가 정한 대로 한 줄씩 그린다(satori가 다시 줄을 바꾸지 않게 nowrap).
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
@@ -9,7 +9,7 @@ import { initWasm, Resvg } from '@resvg/resvg-wasm';
 import { createElement, type ReactElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import satori from 'satori';
-import { PetPortrait } from '../../src/components/PetPortrait.tsx';
+import { IconPet } from '../../src/components/IconPet.tsx';
 import type { CardLayout } from '../share/textFit.ts';
 
 const CARD_WIDTH = 1200;
@@ -98,7 +98,7 @@ function ensureWasm(): Promise<void> {
 
 function petImage(size: number): string {
   const svg = renderToStaticMarkup(
-    createElement(PetPortrait, { animal: 'rabbit', mood: 'smug' }),
+    createElement(IconPet, { animal: 'rabbit', mood: 'smug' }),
   )
     // 이미지로 쓰려면 xmlns가 있어야 한다(renderToStaticMarkup은 넣지 않음).
     .replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')

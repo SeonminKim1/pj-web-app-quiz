@@ -155,15 +155,13 @@ it('목록을 안 열었어도 시트를 열면 깬 판의 모자가 풀리고, 
   await user.click(ribbon);
   expect(ribbon).toHaveAttribute('aria-checked', 'true');
   expect(store.load().equipped).toEqual({ rabbit: 'hat-ribbon-pink' });
-  expect(
-    sheet.querySelector('[data-part="hat"][data-reward="hat-ribbon-pink"]'),
-  ).not.toBeNull();
+  expect(sheet.querySelector('[data-hat="hat-ribbon-pink"]')).not.toBeNull();
   await user.click(within(sheet).getByRole('radio', { name: '없음' }));
   expect(store.load().equipped).toBeUndefined();
   await user.keyboard('{Escape}');
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   // 첫 화면 방해꾼 버튼의 얼굴에는 모자가 없다(벗겼으니).
-  expect(document.querySelector('[data-part="hat"]')).toBeNull();
+  expect(document.querySelector('[data-hat]')).toBeNull();
 });
 
 // ── Step 8에서 빠졌던 계획 테스트(D29, D23) ──

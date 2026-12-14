@@ -12,9 +12,10 @@ import { PEST_ANIMALS } from '../lib/pestAnimals.ts';
 import { YARD_PET_SIZE } from '../lib/pestMotion.ts';
 import { YARD_CELLS } from '../lib/progress.ts';
 import { likedBy, type Reward } from '../lib/rewards.ts';
-import { yardFigurePose } from '../lib/yardMotion.ts';
+import { facingSide } from '../lib/pestMotion.ts';
 import type { PetId } from '../types/settings.ts';
-import { PetPortrait } from './PetPortrait.tsx';
+import { showFrame, viewOf } from '../lib/pixel/frames.ts';
+import { PixelPetFrames } from './PixelPet.tsx';
 import { RewardArt } from './RewardArt.tsx';
 import styles from './YardScene.module.css';
 
@@ -56,7 +57,7 @@ export function YardScene({
     .map((animal, slot) => ({
       id: animal.id,
       slot,
-      size: animal.id === pet ? YARD_PET_SIZE.front : YARD_PET_SIZE.other,
+      size: YARD_PET_SIZE,
       home: standingCell(items, animal.id),
       front: animal.id === pet,
     }));
@@ -111,7 +112,7 @@ export function YardScene({
                   <span className={styles.art} aria-hidden="true">
                     <RewardArt
                       reward={item}
-                      size={item.kind === 'big' ? 64 : 48}
+                      size={item.kind === 'big' ? 48 : 24}
                     />
                   </span>
                 )}
@@ -157,14 +158,10 @@ function YardAnimal({
       }
       const figure = figureRef.current;
       if (figure) {
-        const pose = yardFigurePose({
-          hop: frame.hop,
-          facing: frame.facing,
-          flip,
-          squash: frame.squash,
-        });
-        flip = pose.flip;
-        figure.style.transform = `scale(${pose.sx * flip}, ${pose.sy})`;
+        // 그림은 왼쪽을 본다: 오른쪽으로 갈 때 뒤집는다. 몸 모양은 자세 프레임이 맡는다(#51 D9).
+        flip = facingSide({ facing: frame.facing, flip });
+        figure.style.transform = `scaleX(${-flip})`;
+        showFrame(figure, viewOf(frame.facing), frame.pose);
       }
     });
   }, [motion, animal.id]);
@@ -176,7 +173,7 @@ function YardAnimal({
       data-front={animal.front}
     >
       <span ref={figureRef} className={styles.figure}>
-        <PetPortrait
+        <PixelPetFrames
           animal={animal.id}
           hat={hat}
           mood={animal.front ? 'smug' : 'idle'}

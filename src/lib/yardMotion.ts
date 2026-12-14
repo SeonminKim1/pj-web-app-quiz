@@ -2,9 +2,14 @@
 // useYardMotion이 재기·루프·그리기를 맡고, 한 프레임에 동물들이 어떻게 움직이는지는 모두 stepYard가 정한다.
 // 동물끼리 서로 비켜 가고(D48), 구불구불·빠르기를 바꿔 걷고(D49), 쉬는 동안 두리번·폴짝·웅크리기를 하고(D50),
 // 가끔 다른 동물을 쫓으면 쫓기는 쪽이 달아난다(D51). 좌우는 한 번 돌면 0.4초 유지한다(D52, R18).
-import { gaitLift, getPestAnimal, type PetGait } from './pestAnimals.ts';
 import {
-  figurePose,
+  gaitFrame,
+  getPestAnimal,
+  hopFrame,
+  type PetGait,
+  type PetPose,
+} from './pestAnimals.ts';
+import {
   nextYardLeg,
   pickRoamTarget,
   yardRestMs,
@@ -46,9 +51,9 @@ export const YARD_MOTION = {
   idleGapMaxMs: 4_000,
   /** 두리번: 왼쪽·오른쪽을 이만큼(초)씩. */
   lookHalfS: 0.5,
-  /** 폴짝: 시간(초)과 높이(px). */
+  /** 폴짝: 시간(초)과 높이(px, 마당은 그림 1배라 그림 칸과 같다). */
   hopS: 0.35,
-  hopHeight: 10,
+  hopHeight: 6,
   /** 웅크리기: 들어가기·머물기·나오기(초, D50). */
   crouchInS: 0.25,
   crouchHoldS: 1.5,
@@ -114,8 +119,10 @@ export type YardAnimalState = {
   /** 붙잡아 둔 좌우(1 오른쪽, -1 왼쪽)와 그 뒤 지난 시간(초, D52). */
   side: 1 | -1;
   sideHeld: number;
-  /** 웅크린 정도(0~1, D50). */
+  /** 웅크린 정도(0~1, D50). 반 넘게 웅크리면 웅크림 자세로 그린다. */
   squash: number;
+  /** 그림 자세(#51 설계 D9). */
+  pose: PetPose;
   /** 앞이 막혔을 때 돌아가는 쪽(1, -1), 막히지 않았으면 0. */
   detour: 1 | -1 | 0;
 };
@@ -208,20 +215,13 @@ export function separation(
   return { x, y };
 }
 
-/** 걸음 모양: 빠르기에 따라 걸음 빠르기·높이를 바꾼다(D49). */
+/** 걸음 모양: 빠르기에 따라 프레임 길이·뜨는 높이(정수 칸)를 바꾼다(D49). */
 export function paceGait(gait: PetGait, pace: YardPace): PetGait {
   const { rate, height } = YARD_PACES[pace];
-  return gait.kind === 'hop'
-    ? {
-        kind: 'hop',
-        height: gait.height * height,
-        perSecond: gait.perSecond * rate,
-      }
-    : {
-        kind: 'walk',
-        bob: gait.bob * height,
-        perSecond: gait.perSecond * rate,
-      };
+  const frameMs = gait.frameMs / rate;
+  if (gait.kind === 'walk') return { kind: 'walk', frameMs };
+  const [a, b, c, d] = gait.lift.map((v) => Math.round(v * height));
+  return { kind: 'hop', frameMs, lift: [a!, b!, c!, d!] };
 }
 
 /** 최종 속도(px/초): 동물 속도 × 배수, 170 상한(D49). */
@@ -268,29 +268,6 @@ export function crouchAmount(t: number): number {
   if (t < inS) return t / inS;
   if (t <= inS + hold) return 1;
   return Math.max(0, 1 - (t - inS - hold) / inS);
-}
-
-/**
- * 마당 동물 그림 모양: figurePose(뛰기·좌우)에 웅크리기(D50)를 얹는다.
- * 다 웅크리면 가로 1.06배, 세로 0.9배(발밑 기준).
- */
-export function yardFigurePose({
-  hop,
-  facing,
-  flip,
-  squash,
-}: {
-  hop: number;
-  facing: number;
-  flip: number;
-  squash: number;
-}): { flip: number; sx: number; sy: number } {
-  const pose = figurePose({ hop, facing, flip });
-  return {
-    flip: pose.flip,
-    sx: pose.sx * (1 + 0.06 * squash),
-    sy: pose.sy * (1 - 0.1 * squash),
-  };
 }
 
 /** 다음 목표로 걷기 시작(좋아하는 물건 쪽 또는 돌아다닐 곳). */
@@ -346,6 +323,7 @@ function afterRest(
         target.activity = { kind: 'flee', from: a.id, left, t: 0 };
         // 웅크리던 중이었어도 펴고 달아난다(달아나는 동안 squash를 다시 쓰지 않는다).
         target.squash = 0;
+        target.pose = 'stand';
       }
       return;
     }
@@ -471,7 +449,7 @@ function turnToward(a: YardAnimalState, dx: number, dy: number): void {
     a.side = wants;
     a.sideHeld = 0;
   }
-  // 붙잡은 쪽과 반대로 크게 돌면, 같은 쪽 그대로 바라본다(figurePose가 좌우를 바꾸지 않게).
+  // 붙잡은 쪽과 반대로 크게 돌면, 같은 쪽 그대로 바라본다(facingSide가 좌우를 바꾸지 않게).
   a.facing =
     Math.sign(sideways) === -a.side && Math.abs(sideways) > 0.35
       ? Math.atan2(a.side * Math.abs(dx), dy)
@@ -481,10 +459,12 @@ function turnToward(a: YardAnimalState, dx: number, dy: number): void {
 /** 걷는 동안 걸음 높이. */
 function walkLift(a: YardAnimalState, pace: YardPace, dt: number): void {
   a.moveTime += dt;
-  a.hop = gaitLift({
+  const frame = gaitFrame({
     gait: paceGait(getPestAnimal(a.id).gait, pace),
     seconds: a.moveTime,
   });
+  a.hop = frame.lift;
+  a.pose = frame.pose;
 }
 
 /** 막힘 확인: 2초 동안 목표에 1px도 더 가까워지지 못했는가. */
@@ -504,6 +484,7 @@ function isStuck(
 
 function arrive(a: YardAnimalState, random: RandomFn): void {
   a.hop = 0;
+  a.pose = 'stand';
   a.facing = 0;
   a.activity = restFor(yardRestMs({ leg: a.leg, random }), random);
 }
@@ -519,6 +500,7 @@ function stepRest(
   act.left -= ms;
   a.hop = 0;
   a.squash = 0;
+  a.pose = 'stand';
   if (act.action) {
     const action = act.action;
     action.t += dt;
@@ -533,17 +515,22 @@ function stepRest(
       }
       a.facing = (a.side * Math.PI) / 2;
     } else if (action.kind === 'hop') {
-      a.hop =
-        Math.sin((Math.PI * Math.min(action.t, total)) / total) *
-        YARD_MOTION.hopHeight;
+      const frame = hopFrame({
+        t: action.t / total,
+        height: YARD_MOTION.hopHeight,
+      });
+      a.hop = frame.lift;
+      a.pose = frame.pose;
     } else {
       a.squash = crouchAmount(action.t);
+      a.pose = a.squash >= 0.5 ? 'crouch' : 'stand';
     }
     if (action.t >= total) {
       act.action = undefined;
       act.nextAction = idleGap(random);
       a.hop = 0;
       a.squash = 0;
+      a.pose = 'stand';
       a.facing = 0;
     }
   } else {
@@ -635,9 +622,12 @@ function stepFlee(
   }
   if (act.t < YARD_MOTION.fleeHopS) {
     // 알아채고 폴짝(D51).
-    a.hop =
-      Math.sin((Math.PI * act.t) / YARD_MOTION.fleeHopS) *
-      YARD_MOTION.hopHeight;
+    const frame = hopFrame({
+      t: act.t / YARD_MOTION.fleeHopS,
+      height: YARD_MOTION.hopHeight,
+    });
+    a.hop = frame.lift;
+    a.pose = frame.pose;
     return;
   }
   const dx = a.point.x - chaser.point.x;
@@ -682,6 +672,7 @@ export function redirectHome(a: YardAnimalState, random: RandomFn): void {
   a.leg =
     a.homeSpot === undefined ? { kind: 'roam', left: 0 } : { kind: 'home' };
   a.squash = 0;
+  a.pose = 'stand';
   startWalk(a, random);
 }
 
@@ -717,6 +708,7 @@ export function startYardAnimal({
     side: 1,
     sideHeld: YARD_MOTION.sideHoldS,
     squash: 0,
+    pose: 'stand',
     detour: 0,
   };
 }

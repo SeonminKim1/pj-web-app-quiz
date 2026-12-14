@@ -61,20 +61,6 @@
   height: 100%;
 }
 
-/* 숨쉬기: 몸이 살짝 부풀었다 가라앉는다(발밑 기준). */
-.jelly [data-part='figure'] {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
-  animation: breathe 2.6s ease-in-out infinite;
-}
-
-/* 깜빡임: 4.2초마다 한 번(뜬 눈 표정일 때만 data-part="eyes"가 있다). */
-.jelly [data-part='eyes'] {
-  transform-box: fill-box;
-  transform-origin: 50% 50%;
-  animation: blink 4.2s ease-in-out infinite;
-}
-
 /* 간식을 먹을 때: 오물오물 세 번. */
 .munch {
   width: 100%;
@@ -97,27 +83,6 @@
 /* 빙글빙글(쫓겨난 직후). */
 .jelly[data-dizzy='true'] .pop {
   animation: wobble 700ms ease-in-out infinite;
-}
-
-@keyframes breathe {
-  0%,
-  100% {
-    transform: scale(1, 1);
-  }
-  50% {
-    transform: scale(1.015, 1.035);
-  }
-}
-
-@keyframes blink {
-  0%,
-  92%,
-  100% {
-    transform: scaleY(1);
-  }
-  95% {
-    transform: scaleY(0.1);
-  }
 }
 
 @keyframes pop {
@@ -146,8 +111,6 @@
   .figure {
     transition: none;
   }
-  .jelly [data-part='figure'],
-  .jelly [data-part='eyes'],
   .pop,
   .munch,
   .jelly[data-dizzy='true'] .pop {

@@ -12,7 +12,7 @@ import { DataErrorView } from '../components/DataErrorView.tsx';
 import { HintPanel } from '../components/HintPanel.tsx';
 import { MbtiAxesPicker } from '../components/MbtiAxesPicker.tsx';
 import { PestLayer } from '../components/PestLayer.tsx';
-import { PetPortrait } from '../components/PetPortrait.tsx';
+import { PixelPet } from '../components/PixelPet.tsx';
 import { SettingsButton } from '../components/SettingsButton.tsx';
 import { ShareButton } from '../components/ShareButton.tsx';
 import { ManualCopy, ShareToast } from '../components/ShareFeedback.tsx';
@@ -112,7 +112,7 @@ function RestingView({
       <div className={styles.resting}>
         {info.from && <Banner info={{ from: info.from }} />}
         <div className={styles.restingPest} aria-hidden="true">
-          <PetPortrait
+          <PixelPet
             animal={settings.pet}
             hat={hatOf({ progress, pet: settings.pet })}
             mood="sulky"
@@ -250,7 +250,7 @@ function Session({
         <section className={styles.result} aria-live="polite">
           <div className={styles.resultPet} aria-hidden="true">
             {/* 방해꾼은 내가 맞히면 삐지고, 포기하면 으쓱한다. */}
-            <PetPortrait
+            <PixelPet
               animal={animal.id}
               hat={hatOf({ progress, pet: animal.id })}
               mood={solved ? 'sulky' : 'smug'}

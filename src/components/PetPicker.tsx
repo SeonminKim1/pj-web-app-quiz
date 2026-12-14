@@ -9,7 +9,7 @@ import { hatOf } from '../lib/progress.ts';
 import type { PetId } from '../types/settings.ts';
 import { ClaimTopics } from './ClaimTopics.tsx';
 import { HatRow } from './HatRow.tsx';
-import { PetPortrait } from './PetPortrait.tsx';
+import { PixelPet } from './PixelPet.tsx';
 import styles from './PetPicker.module.css';
 
 export function PetPicker({
@@ -43,11 +43,11 @@ export function PetPicker({
             누가 방해할까요?
           </h2>
           <div className={styles.preview} aria-hidden="true">
-            <PetPortrait
+            <PixelPet
               animal={current}
               hat={hatOf({ progress, pet: current })}
               mood="smug"
-              size={96}
+              size={80}
             />
           </div>
           <p className={styles.desc}>{chosen.description}</p>
@@ -65,11 +65,11 @@ export function PetPicker({
                   onClick={() => onChoose(animal.id)}
                 >
                   <span className={styles.face} aria-hidden="true">
-                    <PetPortrait
+                    <PixelPet
                       animal={animal.id}
                       hat={hatOf({ progress, pet: animal.id })}
                       mood={selected ? 'smug' : 'idle'}
-                      size={48}
+                      size={40}
                     />
                   </span>
                   <span className={styles.name}>{animal.label}</span>

@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactElement } from 'react';
 import type { Reward } from '../lib/rewards.ts';
 import { josa } from '../lib/shareLink.ts';
 import type { PetId } from '../types/settings.ts';
-import { PetPortrait } from './PetPortrait.tsx';
+import { PixelPet } from './PixelPet.tsx';
 import { RewardArt } from './RewardArt.tsx';
 import styles from './StageResult.module.css';
 
@@ -96,14 +96,14 @@ export function StageResult({
               </span>
             )}
             {wear?.wearing ? (
-              <PetPortrait
+              <PixelPet
                 animal={wear.animal}
                 hat={newReward}
                 mood="smug"
-                size={104}
+                size={80}
               />
             ) : (
-              <RewardArt reward={newReward} size={104} />
+              <RewardArt reward={newReward} size={96} />
             )}
           </span>
           <span className={styles.rewardName}>{newReward.name}</span>

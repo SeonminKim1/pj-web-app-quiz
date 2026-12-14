@@ -386,7 +386,8 @@
 /* 카드 오른쪽 위 모서리에 걸터앉은 동물들. */
 .parade {
   position: absolute;
-  top: -50px;
+  /* 40px 픽셀 동물의 발(37번째 줄)이 카드 윗선에 닿게. */
+  top: -38px;
   right: var(--space-3);
   display: flex;
   align-items: flex-end;
@@ -394,7 +395,7 @@
 }
 .parade > span {
   position: relative;
-  margin-left: -12px;
+  margin-left: -6px;
 }
 .parade svg {
   display: block;

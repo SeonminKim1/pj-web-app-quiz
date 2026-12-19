@@ -4,11 +4,12 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "predev": "npm run build:data && npm run build:fonts",
+    "predev": "npm run build:data && npm run build:fonts && npm run build:yard",
     "dev": "vite",
-    "build": "npm run build:data && npm run build:fonts && npm run build:app && npm run build:og && npm run build:sw && npm run check:dist",
+    "build": "npm run build:data && npm run build:fonts && npm run build:yard && npm run build:app && npm run build:og && npm run build:sw && npm run check:dist",
     "build:data": "tsx scripts/quiz-data.ts build",
     "build:fonts": "tsx scripts/fonts.ts",
+    "build:yard": "tsx scripts/yard-art.ts",
     "build:app": "tsc -b && vite build",
     "build:og": "tsx scripts/og-pages.ts",
     "build:sw": "tsx scripts/sw.ts",
@@ -21,6 +22,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "tsc -b",
+    "pretest": "npm run build:yard",
     "test": "vitest run",
     "test:watch": "vitest"
   },

@@ -1,12 +1,15 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getPestAnimal } from '../lib/pestAnimals.ts';
+import type { Point } from '../lib/pestMotion.ts';
 import {
-  isInside,
-  standingPoint,
-  yardBounds,
-  type Point,
-} from '../lib/pestMotion.ts';
+  EQUIPMENT,
+  clampToFloor,
+  insidePoly,
+  standingSpot,
+  walkPolygon,
+  type View,
+} from '../lib/yardLayout.ts';
 import { stubReducedMotion } from '../test/reducedMotion.ts';
 import type { PetId } from '../types/settings.ts';
 import {
@@ -18,9 +21,13 @@ import {
 type Rect = { left: number; top: number; width: number; height: number };
 
 const YARD: Rect = { left: 10, top: 40, width: 360, height: 300 };
-// 칸 목록: 마당 안 (7, 66) 크기 346 × 225.
-const LAYER: Rect = { left: 17, top: 106, width: 346, height: 225 };
-const LAYER_IN_YARD = { left: 7, top: 66, width: 346, height: 225 };
+const VIEW: View = { width: 360, height: 300 };
+
+/** 크기 50 동물이 다니는 바닥(장면 px). */
+const polyOf = (view: View = VIEW) => walkPolygon(view, 50);
+/** 움직일 때 서 있는 자리(바닥 안으로 당긴 값, #52 Y18). */
+const spotAt = (cell: number | undefined, slot: number, view: View = VIEW) =>
+  clampToFloor(standingSpot(cell, slot), { poly: polyOf(view), obstacles: [] });
 
 function element(rect: { current: Rect }) {
   const el = document.createElement('div');
@@ -56,12 +63,10 @@ function setup({
   random = () => 0,
 }: { homes?: Partial<Record<PetId, number>>; random?: () => number } = {}) {
   const yardRect = { current: YARD };
-  const layerRect = { current: LAYER };
   const yardRef = { current: element(yardRect) };
-  const layerRef = { current: element(layerRect) };
   const view = renderHook(
     ({ list }: { list: YardAnimalInput[] }) =>
-      useYardMotion({ yardRef, layerRef, animals: list, random }),
+      useYardMotion({ yardRef, animals: list, random }),
     { initialProps: { list: animals(homes) } },
   );
   const frames = new Map<PetId, YardFrame[]>();
@@ -73,7 +78,7 @@ function setup({
   }
   const last = (id: PetId) => frames.get(id)!.at(-1)!;
   const count = () => [...frames.values()].reduce((n, f) => n + f.length, 0);
-  return { ...view, frames, last, count, yardRect, layerRect };
+  return { ...view, frames, last, count, yardRect };
 }
 
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -106,20 +111,10 @@ describe('useYardMotion', () => {
   it('보는 도중 움직임 줄이기를 켜면 서 있는 자리에 멈추고, 끄면 다시 다닌다', () => {
     const media = stubReducedMotion(false);
     const { last, count } = setup({ homes: { cat: 4 } });
-    const catSpot = standingPoint({
-      layer: LAYER_IN_YARD,
-      cell: 4,
-      slot: 1,
-      size: 50,
-    });
+    const catSpot = spotAt(4, 1);
     act(() => vi.advanceTimersByTime(3_000));
     act(() => media.set(true));
-    const dogSpot = standingPoint({
-      layer: LAYER_IN_YARD,
-      cell: undefined,
-      slot: 0,
-      size: 50,
-    });
+    const dogSpot = spotAt(undefined, 0);
     expect(last('dog')).toMatchObject({ x: dogSpot.x, y: dogSpot.y, hop: 0 });
     const still = count();
     act(() => vi.advanceTimersByTime(5_000));
@@ -138,24 +133,14 @@ describe('useYardMotion', () => {
   it('움직임 줄이기면 서 있는 자리에 가만히 있고, 물건을 놓으면 그 옆으로 옮긴다(O2)', () => {
     reduceMotion();
     const { last, count, rerender } = setup();
-    const dogSpot = standingPoint({
-      layer: LAYER_IN_YARD,
-      cell: undefined,
-      slot: 0,
-      size: 50,
-    });
+    const dogSpot = spotAt(undefined, 0);
     expect(last('dog')).toMatchObject({ x: dogSpot.x, y: dogSpot.y, hop: 0 });
     const before = count();
     act(() => vi.advanceTimersByTime(5000));
     expect(count()).toBe(before);
 
     rerender({ list: animals({ cat: 4 }) });
-    const catSpot = standingPoint({
-      layer: LAYER_IN_YARD,
-      cell: 4,
-      slot: 1,
-      size: 50,
-    });
+    const catSpot = spotAt(4, 1);
     expect(last('cat')).toMatchObject({ x: catSpot.x, y: catSpot.y });
   });
 
@@ -165,22 +150,15 @@ describe('useYardMotion', () => {
       .fn<() => number>()
       .mockImplementation(() => Math.random());
     const { frames, last } = setup({ random });
-    const start = standingPoint({
-      layer: LAYER_IN_YARD,
-      cell: undefined,
-      slot: 1,
-      size: 50,
-    });
-    const b = yardBounds({
-      area: { width: 360, height: 300 },
-      size: 50,
-      grassTop: 66,
-    });
+    const start = spotAt(undefined, 1);
     expect(last('cat').x).toBeCloseTo(start.x);
-    expect(last('cat').y).toBeCloseTo(Math.min(b.bottom, start.y));
+    expect(last('cat').y).toBeCloseTo(start.y);
     act(() => vi.advanceTimersByTime(30_000));
     for (const f of frames.get('cat')!) {
-      expect(isInside({ point: f, bounds: b })).toBe(true);
+      expect(insidePoly(f, polyOf())).toBe(true);
+      // 놀이기구 자리에는 들어가지 않는다(#52 Y16).
+      for (const e of EQUIPMENT)
+        expect(distance(f, e.foot)).toBeGreaterThanOrEqual(e.radius - 0.5);
     }
     // 정말 움직였다.
     expect(distance(last('cat'), start)).toBeGreaterThan(1);
@@ -208,12 +186,7 @@ describe('useYardMotion', () => {
   it('머무는 중에 물건을 옮기면 바로 새 칸 쪽으로 간다', () => {
     const { last, rerender } = setup({ homes: { cat: 4 } });
     const oldHome = last('cat');
-    const newHome = standingPoint({
-      layer: LAYER_IN_YARD,
-      cell: 0,
-      slot: 1,
-      size: 50,
-    });
+    const newHome = spotAt(0, 1);
     rerender({ list: animals({ cat: 0 }) });
     act(() => vi.advanceTimersByTime(500));
     expect(distance(last('cat'), newHome)).toBeLessThan(
@@ -291,18 +264,13 @@ describe('useYardMotion', () => {
         disconnect() {}
       },
     );
-    const { last, yardRect, layerRect } = setup();
+    const { last, yardRect } = setup();
     yardRect.current = { ...YARD, width: 200, height: 220 };
-    layerRect.current = { left: 14, top: 88, width: 192, height: 165 };
     act(() => resize());
-    const b = yardBounds({
-      area: { width: 200, height: 220 },
-      size: 50,
-      grassTop: 48,
-    });
-    expect(isInside({ point: last('squirrel'), bounds: b })).toBe(true);
+    const small = polyOf({ width: 200, height: 220 });
+    expect(insidePoly(last('squirrel'), small)).toBe(true);
     act(() => vi.advanceTimersByTime(5_000));
-    expect(isInside({ point: last('squirrel'), bounds: b })).toBe(true);
+    expect(insidePoly(last('squirrel'), small)).toBe(true);
   });
 
   // Value: protects=움직일 때 마당 크기가 바뀌면 좋아하는 물건 옆에 머무는 동물도 새 칸 옆으로; fails_when=measure가 옛 좌표를 범위 안으로 당기기만 하면; why_new=크기 변경 테스트는 돌아다니는 동물만 봄; seam=none; no_claim=실제 회전 이벤트
@@ -318,16 +286,10 @@ describe('useYardMotion', () => {
         disconnect() {}
       },
     );
-    const { last, yardRect, layerRect } = setup({ homes: { cat: 4 } });
+    const { last, yardRect } = setup({ homes: { cat: 4 } });
     yardRect.current = { ...YARD, width: 200, height: 220 };
-    layerRect.current = { left: 14, top: 88, width: 192, height: 165 };
     act(() => resize());
-    const spot = standingPoint({
-      layer: { left: 4, top: 48, width: 192, height: 165 },
-      cell: 4,
-      slot: 1,
-      size: 50,
-    });
+    const spot = spotAt(4, 1, { width: 200, height: 220 });
     // 머무는 시간(8초) 안.
     act(() => vi.advanceTimersByTime(3_000));
     expect(distance(last('cat'), spot)).toBeLessThan(0.5);
@@ -347,31 +309,25 @@ describe('useYardMotion', () => {
         disconnect() {}
       },
     );
-    const { last, yardRect, layerRect } = setup({ homes: { cat: 4 } });
+    const { last, yardRect } = setup({ homes: { cat: 4 } });
     yardRect.current = { ...YARD, width: 200, height: 220 };
-    layerRect.current = { left: 14, top: 88, width: 192, height: 165 };
     act(() => resize());
-    const layer = { left: 4, top: 48, width: 192, height: 165 };
-    const catSpot = standingPoint({ layer, cell: 4, slot: 1, size: 50 });
-    const dogSpot = standingPoint({
-      layer,
-      cell: undefined,
-      slot: 0,
-      size: 50,
-    });
+    // 움직임 줄이기 자리는 장면 기준이라 크기와 상관없고, 화면 안에 보인다(Y13·Y18).
+    const catSpot = standingSpot(4, 1);
+    const dogSpot = standingSpot(undefined, 0);
     expect(last('cat')).toMatchObject({ x: catSpot.x, y: catSpot.y });
     expect(last('dog')).toMatchObject({ x: dogSpot.x, y: dogSpot.y });
   });
 
-  // Value: protects=풀밭 아래쪽 동물이 앞, 같은 높이면 고른 방해꾼이 앞(D45); fails_when=고정 순서로 돌아가면; why_new=겹침 순서가 새로 생김; seam=none; no_claim=그림 겹침 모양
-  it('아래쪽에 있을수록 앞에 그리고, 같은 높이면 고른 방해꾼이 앞', () => {
+  // Value: protects=발밑이 아래쪽인 동물이 앞(D45, #52 Y17), 고른 방해꾼은 모래밭 앞 줄 맨 앞(Y18); fails_when=고정 순서로 돌아가거나 줄 순서가 바뀌면; why_new=겹침 순서가 새로 생김; seam=none; no_claim=그림 겹침 모양(같은 높이 순서는 yardLayout.depth 테스트)
+  it('아래쪽에 있을수록 앞에 그리고, 고른 방해꾼이 맨 앞', () => {
     reduceMotion();
     const { last } = setup({ homes: { cat: 0 } });
-    // 강아지(아래 줄)와 토끼(아래 줄, 고른 방해꾼)는 발밑 높이가 같다.
-    expect(last('rabbit').y).toBe(last('dog').y);
-    expect(last('rabbit').z).toBeGreaterThan(last('dog').z);
-    // 위쪽 칸 옆 고양이는 뒤.
-    expect(last('cat').z).toBeLessThan(last('dog').z);
+    const ids: PetId[] = ['dog', 'cat', 'squirrel', 'rabbit'];
+    const byY = [...ids].sort((a, b) => last(a).y - last(b).y);
+    const byZ = [...ids].sort((a, b) => last(a).z - last(b).z);
+    expect(byZ).toEqual(byY);
+    expect(byZ.at(-1)).toBe('rabbit');
   });
 
   it('언마운트하면 프레임을 멈추고 듣기를 정리한다', () => {

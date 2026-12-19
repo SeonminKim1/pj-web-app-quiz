@@ -4,14 +4,7 @@
 // 한 프레임에 동물들이 어떻게 움직이는지(비켜 가기, 쫓기, 제자리 동작 등)는 stepYard(yardMotion.ts, R17)가 정하고,
 // 이 hook은 마당을 재고, 루프를 돌리고, 프레임을 넘긴다.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  standingPoint,
-  yardBounds,
-  type Area,
-  type Bounds,
-  type Box,
-  type Point,
-} from '../lib/pestMotion.ts';
+import type { Point } from '../lib/pestMotion.ts';
 import type { PetPose } from '../lib/pestAnimals.ts';
 import type { RandomFn } from '../lib/random.ts';
 import {
@@ -21,13 +14,22 @@ import {
   stepYard,
   type YardAnimalState,
 } from '../lib/yardMotion.ts';
+import {
+  clampToFloor,
+  depth,
+  obstacles,
+  standingSpot,
+  walkPolygon,
+  type Floor,
+  type View,
+} from '../lib/yardLayout.ts';
 import { useReducedMotion } from './useReducedMotion.ts';
 import type { PetId } from '../types/settings.ts';
 
 /** 마당에 서는 동물 하나. */
 export type YardAnimalInput = {
   id: PetId;
-  /** 좋아하는 물건이 없을 때 아래 줄 자리 번호. */
+  /** 좋아하는 물건이 없을 때 모래밭 앞 줄 자리 번호(#52 Y18). */
   slot: number;
   /** 그림 크기(px). */
   size: number;
@@ -37,7 +39,7 @@ export type YardAnimalInput = {
   front: boolean;
 };
 
-/** 한 프레임의 동물 위치(마당 기준 px, 발밑)와 그리기에 필요한 값. */
+/** 한 프레임의 동물 위치(장면 기준 px, 발밑)와 그리기에 필요한 값. */
 export type YardFrame = {
   x: number;
   y: number;
@@ -50,7 +52,7 @@ export type YardFrame = {
   /** 그림 자세(#51 설계 D9). 움직임 줄이기면 서 있기. */
   pose: PetPose;
   size: number;
-  /** 겹칠 때 순서: 풀밭 아래쪽(가까운 쪽)일수록 크다(D45). */
+  /** 겹칠 때 순서: 발밑이 아래쪽(가까운 쪽)일수록 크다(D45, yardLayout.depth). */
   z: number;
 };
 
@@ -62,31 +64,20 @@ export type YardMotion = {
 // 최대 한 프레임 시간(초). 잠깐 멈췄다 돌아와도 순간이동하지 않게.
 const MAX_DT = 0.05;
 
-/** 같은 높이면 고른 방해꾼이 앞(+1). */
-function depthOrder(y: number, front: boolean): number {
-  return Math.round(y) * 2 + (front ? 1 : 0);
-}
-
-function clampTo(point: Point, b: Bounds): Point {
-  return {
-    x: Math.min(b.right, Math.max(b.left, point.x)),
-    y: Math.min(b.bottom, Math.max(b.top, point.y)),
-  };
-}
-
 /**
- * 마당 동물 움직임 hook. yardRef는 마당, layerRef는 칸 목록(서 있는 자리와 풀밭 윗변을 잰다).
+ * 마당 동물 움직임 hook. yardRef는 마당(크기만 잰다), 기하는 yardLayout이 정한다(#52 D1).
  * animals는 그릴 때마다 새로 만들어도 된다(좋아하는 칸이 바뀌면 그쪽으로 간다).
+ * bigCells는 큰 물건이 놓인 칸(동물이 돌아간다, Y16).
  */
 export function useYardMotion({
   yardRef,
-  layerRef,
   animals,
+  bigCells = [],
   random = Math.random,
 }: {
   yardRef: { current: HTMLElement | null };
-  layerRef: { current: HTMLElement | null };
   animals: readonly YardAnimalInput[];
+  bigCells?: readonly number[];
   random?: RandomFn;
 }): YardMotion {
   const animalsRef = useRef(animals);
@@ -95,7 +86,9 @@ export function useYardMotion({
     animalsRef.current = animals;
     randomRef.current = random;
   });
-  const geometry = useRef<{ area: Area; layer: Box } | undefined>(undefined);
+  const geometry = useRef<View | undefined>(undefined);
+  const bigKey = bigCells.join(',');
+  const bigRef = useRef<readonly number[]>(bigCells);
   const states = useRef(new Map<PetId, YardAnimalState>());
   /** 상태가 반영한 좋아하는 칸(바뀌었는지 알려고). */
   const homeCells = useRef(new Map<PetId, number | undefined>());
@@ -107,33 +100,23 @@ export function useYardMotion({
     () => typeof document !== 'undefined' && document.hidden,
   );
 
-  const boundsOf = useCallback(
-    (animal: YardAnimalInput): Bounds | undefined => {
-      const g = geometry.current;
-      if (!g) return undefined;
-      return yardBounds({
-        area: g.area,
-        size: animal.size,
-        grassTop: g.layer.top,
-      });
-    },
-    [],
-  );
+  const boundsOf = useCallback((animal: YardAnimalInput): Floor | undefined => {
+    const view = geometry.current;
+    if (!view) return undefined;
+    return {
+      poly: walkPolygon(view, animal.size),
+      obstacles: obstacles(bigRef.current),
+    };
+  }, []);
 
-  /** 서 있는 자리. 움직일 때는 다니는 범위 안으로 당긴다(움직임 줄이기면 PR ③ 자리 그대로). */
+  /** 서 있는 자리. 움직일 때는 다니는 곳 안으로 당긴다(움직임 줄이기면 정한 자리 그대로, Y18). */
   const standing = useCallback(
     (animal: YardAnimalInput, cell: number | undefined): Point | undefined => {
-      const g = geometry.current;
-      if (!g) return undefined;
-      const point = standingPoint({
-        layer: g.layer,
-        cell,
-        slot: animal.slot,
-        size: animal.size,
-      });
+      if (!geometry.current) return undefined;
+      const point = standingSpot(cell, animal.slot);
       if (reduced.current) return point;
-      const b = boundsOf(animal);
-      return b ? clampTo(point, b) : point;
+      const floor = boundsOf(animal);
+      return floor ? clampToFloor(point, floor) : point;
     },
     [boundsOf],
   );
@@ -142,13 +125,13 @@ export function useYardMotion({
   const fresh = useCallback(
     (animal: YardAnimalInput): YardAnimalState | undefined => {
       const point = standing(animal, animal.home);
-      const bounds = boundsOf(animal);
-      if (!point || !bounds) return undefined;
+      const floor = boundsOf(animal);
+      if (!point || !floor) return undefined;
       return startYardAnimal({
         id: animal.id,
         size: animal.size,
         point,
-        bounds,
+        floor,
         homeSpot:
           animal.home === undefined ? undefined : standing(animal, animal.home),
         random: randomRef.current,
@@ -169,7 +152,7 @@ export function useYardMotion({
         squash: s.squash,
         pose: reduced.current ? 'stand' : s.pose,
         size: animal.size,
-        z: depthOrder(s.point.y, animal.front),
+        z: depth(s.point.y, animal.front),
       };
     },
     [],
@@ -234,22 +217,14 @@ export function useYardMotion({
     emit();
   }, [reducedMotion, standing, fresh, emit]);
 
-  // 마당과 칸 목록을 재고(크기 변경도), 위치·목표를 새 범위 안으로 당긴다.
+  // 마당을 재고(크기 변경도), 위치·목표를 새 범위 안으로 당긴다. 큰 물건이 바뀌어도 다시 잰다(Y16).
   useEffect(() => {
+    bigRef.current = bigKey === '' ? [] : bigKey.split(',').map(Number);
     const yard = yardRef.current;
     if (!yard) return;
     const measure = (): void => {
       const rect = yard.getBoundingClientRect();
-      const layerRect = layerRef.current?.getBoundingClientRect() ?? rect;
-      geometry.current = {
-        area: { width: rect.width, height: rect.height },
-        layer: {
-          left: layerRect.left - rect.left,
-          top: layerRect.top - rect.top,
-          width: layerRect.width,
-          height: layerRect.height,
-        },
-      };
+      geometry.current = { width: rect.width, height: rect.height };
       for (const animal of animalsRef.current) {
         const s = states.current.get(animal.id);
         if (!s) continue;
@@ -260,8 +235,8 @@ export function useYardMotion({
         }
         const b = boundsOf(animal);
         if (!b) continue;
-        s.bounds = b;
-        s.point = clampTo(s.point, b);
+        s.floor = b;
+        s.point = clampToFloor(s.point, b);
         s.homeSpot = cell === undefined ? undefined : standing(animal, cell);
         const act = s.activity;
         if (act.kind === 'walk') {
@@ -269,7 +244,7 @@ export function useYardMotion({
           const to =
             s.leg.kind === 'home' && s.homeSpot
               ? s.homeSpot
-              : clampTo(act.path.to, b);
+              : clampToFloor(act.path.to, b);
           act.path = { ...act.path, from: s.point, to };
           act.best = Math.hypot(to.x - s.point.x, to.y - s.point.y);
           act.stuck = 0;
@@ -291,7 +266,7 @@ export function useYardMotion({
     const observer = new ResizeObserver(measure);
     observer.observe(yard);
     return () => observer.disconnect();
-  }, [yardRef, layerRef, standing, boundsOf, syncHomes, emit]);
+  }, [yardRef, bigKey, standing, boundsOf, syncHomes, emit]);
 
   // 좋아하는 칸이 바뀌면(놓기·옮기기·빼기) 바로 반영한다. 움직임 줄이기에서는 프레임이 없으니 여기서 그린다(O2).
   const homes = animals.map((a) => `${a.id}:${a.home ?? '-'}`).join(',');

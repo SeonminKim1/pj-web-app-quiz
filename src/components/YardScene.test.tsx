@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { YardFrame, YardMotion } from '../hooks/useYardMotion.ts';
-import { standingPoint } from '../lib/pestMotion.ts';
+import { standingSpot } from '../lib/yardLayout.ts';
 import { getYardItem, type Reward } from '../lib/rewards.ts';
 import type { PetId } from '../types/settings.ts';
 import { YardScene } from './YardScene.tsx';
@@ -20,10 +20,8 @@ vi.mock('../hooks/useYardMotion.ts', async (importOriginal) => {
   };
 });
 
-// jsdom에는 배치가 없어 마당(section)과 칸 목록(ol) 상자를 직접 준다.
+// jsdom에는 배치가 없어 마당(section) 상자를 직접 준다.
 const YARD = { left: 10, top: 40, width: 360, height: 300 };
-const LAYER = { left: 17, top: 106, width: 346, height: 225 };
-const LAYER_IN_YARD = { left: 7, top: 66, width: 346, height: 225 };
 
 beforeEach(() => {
   vi.stubGlobal('matchMedia', () => ({ matches: true }) as MediaQueryList);
@@ -32,9 +30,7 @@ beforeEach(() => {
       const r =
         this.tagName === 'SECTION'
           ? YARD
-          : this.tagName === 'OL'
-            ? LAYER
-            : { left: 0, top: 0, width: 0, height: 0 };
+          : { left: 0, top: 0, width: 0, height: 0 };
       return {
         ...r,
         x: r.left,
@@ -81,35 +77,20 @@ it('털실 공이 두 칸에 있으면 고양이는 앞 번호 칸 옆에 선다
   items[4] = getYardItem('item-yarn-pink');
   const at = renderYard(items, 'dog');
   // 순서 rabbit, cat, squirrel, dog(고른 방해꾼은 마지막 자리): 고양이는 자리 1, 크기 50.
-  const spot = standingPoint({
-    layer: LAYER_IN_YARD,
-    cell: 1,
-    slot: 1,
-    size: 40,
-  });
+  const spot = standingSpot(1, 1);
   const cat = at('cat');
   expect(cat.left).toBeCloseTo(spot.x - 20);
   expect(cat.top).toBeCloseTo(spot.y - 40);
 });
 
-// Value: protects=고른 방해꾼은 아래 줄 맨 끝 자리에 선다(D18, PR ③ 순서), 마당 동물은 모두 40px(#51 D1 1배); fails_when=정렬 비교가 틀리거나 크기를 정수배가 아닌 값으로 바꾸면; why_new=hook 테스트는 slot·size를 직접 넣음; seam=none; no_claim=실제 CSS 배치(getBoundingClientRect 대역)
-it('고른 방해꾼은 아래 줄 맨 끝 자리에 선다(움직임 줄이기)', () => {
+// Value: protects=고른 방해꾼은 모래밭 앞 줄 맨 끝(맨 앞) 자리에 선다(D18, #52 Y18), 마당 동물은 모두 40px(#51 D1 1배); fails_when=정렬 비교가 틀리거나 크기를 정수배가 아닌 값으로 바꾸면; why_new=hook 테스트는 slot·size를 직접 넣음; seam=none; no_claim=실제 CSS 배치(getBoundingClientRect 대역)
+it('고른 방해꾼은 모래밭 앞 줄 맨 끝 자리에 선다(움직임 줄이기)', () => {
   const at = renderYard(Array(6).fill(undefined), 'dog');
-  const dogSpot = standingPoint({
-    layer: LAYER_IN_YARD,
-    cell: undefined,
-    slot: 3,
-    size: 40,
-  });
+  const dogSpot = standingSpot(undefined, 3);
   const dog = at('dog');
   expect(dog.left).toBeCloseTo(dogSpot.x - 20);
   expect(dog.top).toBeCloseTo(dogSpot.y - 40);
-  const rabbitSpot = standingPoint({
-    layer: LAYER_IN_YARD,
-    cell: undefined,
-    slot: 0,
-    size: 40,
-  });
+  const rabbitSpot = standingSpot(undefined, 0);
   const rabbit = at('rabbit');
   expect(rabbit.left).toBeCloseTo(rabbitSpot.x - 20);
   expect(rabbit.top).toBeCloseTo(rabbitSpot.y - 40);

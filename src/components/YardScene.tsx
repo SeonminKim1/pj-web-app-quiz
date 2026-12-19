@@ -115,9 +115,10 @@ export function YardScene({
   // 놓기를 누른 버튼은 닫힌 시트(inert) 안으로 들어가 포커스가 사라진다.
   // 그때는 첫 빈 칸(없으면 칸 1)으로 옮겨 키보드로 바로 고르게 한다(Y14).
   const cellsRef = useRef<HTMLOListElement>(null);
-  const isPlacing = placing !== undefined;
+  // 놓기 모드에서 다른 물건으로 바꿔 골라도(시트가 다시 닫힘) 같은 일을 하도록 물건 id에 건다.
+  const placingId = placing?.id;
   useEffect(() => {
-    if (!isPlacing) return;
+    if (placingId === undefined) return;
     const active = document.activeElement;
     if (active && active !== document.body && !active.closest('[inert]')) {
       return;
@@ -127,7 +128,7 @@ export function YardScene({
       (cell) => cell.dataset.filled === 'false',
     );
     (empty ?? cells?.[0])?.focus();
-  }, [isPlacing]);
+  }, [placingId]);
   return (
     <section
       ref={yardRef}

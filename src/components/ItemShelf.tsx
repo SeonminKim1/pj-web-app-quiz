@@ -111,7 +111,11 @@ export function ItemShelf({
         type="button"
         className={styles.place}
         aria-label={`${item.name} ${label}`}
-        onClick={() => onPlace(item)}
+        onClick={() => {
+          // 칸을 고르는 동안에는 안내 줄이 앞 칸을 가리지 않게 산 알림도 걷는다.
+          setBought(undefined);
+          onPlace(item);
+        }}
       >
         {label}
       </button>

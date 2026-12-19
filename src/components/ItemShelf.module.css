@@ -79,10 +79,13 @@
   display: flex;
   justify-content: center;
   cursor: auto;
+  /* 말풍선 둘레의 빈 자리는 아래 마당 칸으로 누름을 흘려보낸다. */
+  pointer-events: none;
 }
 
 .bubble {
   display: flex;
+  pointer-events: auto;
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4);

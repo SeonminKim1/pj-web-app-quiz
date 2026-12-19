@@ -493,3 +493,20 @@ it('닫힌 시트의 카드 목록은 inert, 열리면 풀린다', async () => {
   await user.click(handle());
   expect(panel).not.toHaveAttribute('inert');
 });
+
+// Value: protects=놓기 모드에서는 손잡이 위 말풍선(산 알림·다시)을 걷어 낮은 화면의 앞 칸을 가리지 않는다(#52 code-review); fails_when=말풍선이 놓기 모드에도 남으면(앞 칸을 누를 수 없음); why_new=말풍선이 시트 위 한 자리로 옮겨 마당 앞 칸과 겹침; seam=none; no_claim=말풍선과 칸이 실제로 겹치는 화면 높이
+it('놓기 모드에서는 산 알림 말풍선을 걷는다', async () => {
+  const user = renderAt('/playground', { gold: 250 });
+  await user.click(screen.getByRole('button', { name: '노랑 풍선, 100골드' }));
+  await user.click(
+    within(screen.getByRole('dialog')).getByRole('button', { name: '사기' }),
+  );
+  expect(screen.getByText(/샀어요/)).toBeInTheDocument();
+  await user.click(
+    screen.getByRole('button', { name: '노랑 풍선 가짐 · 놓기' }),
+  );
+  expect(screen.queryByText(/샀어요/)).not.toBeInTheDocument();
+  expect(within(yard()).getByRole('status')).toHaveTextContent(
+    '어느 칸에 놓을까요?',
+  );
+});

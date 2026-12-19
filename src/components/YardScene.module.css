@@ -9,6 +9,8 @@
   overflow: hidden;
   border-top: var(--border);
   background-color: var(--color-grass);
+  /* 칸(2000)·놓기 안내(2001)의 z-index가 마당 안에서만 겹치게: 시트(9)·사기 창(20) 위로 나오지 않는다. */
+  isolation: isolate;
   image-rendering: pixelated;
 }
 

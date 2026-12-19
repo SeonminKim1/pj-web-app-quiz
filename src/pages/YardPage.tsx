@@ -163,7 +163,8 @@ export function YardPage(): ReactElement {
         onTab={setTab}
         open={sheetOpen}
         onOpen={setSheetOpen}
-        status={status}
+        // 놓기 모드에서는 맨 위 안내만 둔다: 손잡이 위 말풍선이 낮은 화면의 앞 칸을 가린다.
+        status={placing ? undefined : status}
         pet={settings.pet}
         onPlace={(item) => {
           // 칸을 고를 때는 마당이 다 보이게 시트를 닫는다(Y5).

@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { gaitFrame, getPestAnimal } from './pestAnimals.ts';
-import { facingSide, isInside, yardBounds, type Point } from './pestMotion.ts';
+import { gaitFrame, getPestAnimal, MAX_GAIT_LIFT } from './pestAnimals.ts';
+import { facingSide, type Point } from './pestMotion.ts';
+import {
+  LINE_SPOTS,
+  insidePoly,
+  obstacles,
+  walkPolygon,
+  type Floor,
+} from './yardLayout.ts';
 import type { RandomFn } from './random.ts';
 import {
   crouchAmount,
@@ -41,8 +48,26 @@ function queue(values: number[], fallback = 0): RandomFn {
 
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
+// 동작 테스트는 예전 360 × 300 마당과 같은 직사각형 바닥에서 돈다(#52 R4: 단언은 그대로, 입력만 바닥으로).
 const AREA = { width: 360, height: 300 };
 const GRASS_TOP = 66;
+
+/** 크기 size 동물의 직사각형 바닥(예전 yardBounds와 같은 범위, 장애물 없음). */
+function rectFloor(size: number): Floor {
+  const left = size / 2;
+  const right = AREA.width - size / 2;
+  const top = Math.max(GRASS_TOP + 8, size + MAX_GAIT_LIFT);
+  const bottom = AREA.height - 4;
+  return {
+    poly: [
+      { x: left, y: top },
+      { x: right, y: top },
+      { x: right, y: bottom },
+      { x: left, y: bottom },
+    ],
+    obstacles: [],
+  };
+}
 
 function animal(
   id: PetId,
@@ -55,7 +80,7 @@ function animal(
     id,
     size,
     point,
-    bounds: yardBounds({ area: AREA, size, grassTop: GRASS_TOP }),
+    floor: rectFloor(size),
     homeSpot,
     random,
   });
@@ -86,7 +111,7 @@ describe('stepYard 시뮬레이션', () => {
         const before = world.map((a) => ({ ...a.point }));
         stepYard(world, DT, random);
         for (const [j, a] of world.entries()) {
-          expect(isInside({ point: a.point, bounds: a.bounds })).toBe(true);
+          expect(insidePoly(a.point, a.floor.poly)).toBe(true);
           const moved = distance(before[j]!, a.point);
           expect(moved).toBeLessThanOrEqual(YARD_MOTION.speedCap * DT + 1e-6);
           for (const b of world.slice(j + 1)) {
@@ -147,6 +172,41 @@ describe('stepYard 시뮬레이션', () => {
     }
     expect(flipsSeen).toBeGreaterThan(0);
   });
+});
+
+// Value: protects=쿼터뷰 바닥에서 동물이 다각형 밖으로 나가거나 놀이기구·큰 물건 안으로 들어가지 않는다(#52 Y16, AC4); fails_when=장애물을 이웃으로 넣지 않거나 당기기가 다각형을 무시하면; why_new=바닥이 다각형 + 장애물로 바뀜; seam=none; no_claim=그림이 겹쳐 보이는 모양
+describe('쿼터뷰 바닥(#52)', () => {
+  it.each([1, 2, 3, 4, 5])(
+    '씨앗 %i: 60초 동안 바닥 밖·장애물 안 0회',
+    (seed) => {
+      const random = seeded(seed);
+      const ids: PetId[] = ['dog', 'cat', 'squirrel', 'rabbit'];
+      const world = ids.map((id, slot) => {
+        const floor: Floor = {
+          poly: walkPolygon({ width: 360, height: 650 }, 40),
+          obstacles: obstacles([4]),
+        };
+        return startYardAnimal({
+          id,
+          size: 40,
+          point: LINE_SPOTS[slot]!,
+          floor,
+          homeSpot: undefined,
+          random,
+        });
+      });
+      for (let i = 0; i < 60 / DT; i++) {
+        stepYard(world, DT, random);
+        for (const a of world) {
+          expect(insidePoly(a.point, a.floor.poly)).toBe(true);
+          for (const o of a.floor.obstacles)
+            expect(distance(a.point, o.center)).toBeGreaterThanOrEqual(
+              o.radius - 0.5,
+            );
+        }
+      }
+    },
+  );
 });
 
 describe('비켜 가기(D48)', () => {

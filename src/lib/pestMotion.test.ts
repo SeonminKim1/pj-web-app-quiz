@@ -19,8 +19,6 @@ import {
   facingSide,
   PEST_SCALE,
   nextYardLeg,
-  standingPoint,
-  yardBounds,
   yardRestMs,
 } from './pestMotion.ts';
 
@@ -232,52 +230,6 @@ describe('facingSide', () => {
     [0.2, -1, -1], // 거의 앞뒤로만 가면 방향을 바꾸지 않는다(떨림 방지)
   ])('facing %s, flip %s → %s', (facing, flip, f) => {
     expect(facingSide({ facing, flip })).toBe(f);
-  });
-});
-
-// Value: protects=마당 동물의 발밑이 풀밭 위, 몸은 마당 안(50/60px 동물, O1); fails_when=PEST_SIZE(96px)를 쓰거나 하늘 띠를 무시하면; why_new=마당 범위가 새로 생김; seam=none; no_claim=실제 CSS 배치
-describe('yardBounds', () => {
-  it('발밑은 풀밭 윗변 아래, 몸 전체와 가장 높은 걸음이 마당 안', () => {
-    const b = yardBounds({
-      area: { width: 360, height: 300 },
-      size: 50,
-      grassTop: 66,
-    });
-    expect(b).toEqual({ left: 25, right: 335, top: 74, bottom: 296 });
-    // 몸 꼭대기(발밑 − 크기 − 걸음)가 마당 위로 나가지 않는다.
-    expect(b.top - 50 - MAX_GAIT_LIFT).toBeGreaterThanOrEqual(0);
-  });
-
-  it('풀밭이 아주 높으면 몸 높이로 아래를 정한다', () => {
-    const b = yardBounds({
-      area: { width: 360, height: 300 },
-      size: 60,
-      grassTop: 0,
-    });
-    expect(b.top).toBe(60 + MAX_GAIT_LIFT);
-  });
-
-  it('마당이 동물보다 작으면 가운데 한 점', () => {
-    expect(
-      yardBounds({ area: { width: 40, height: 50 }, size: 60, grassTop: 10 }),
-    ).toEqual({ left: 20, right: 20, top: 25, bottom: 25 });
-  });
-});
-
-// Value: protects=움직임 줄이기 자리가 PR ③ CSS 자리와 같다(D47); fails_when=비율(0.55, 50%+2%, 4%+23%)이 바뀌면; why_new=CSS 배치를 hook으로 옮김(D41); seam=none; no_claim=그림이 칸과 겹쳐 보이는 모양
-describe('standingPoint', () => {
-  const layer = { left: 7, top: 66, width: 346, height: 225 };
-  it.each([
-    // [칸, 자리, 크기] → 발밑 [x, y]
-    [0, 0, 50, 7 + (0.55 / 3) * 346 + 25, 66 + 0.02 * 225 + 50],
-    [4, 1, 50, 7 + (1.55 / 3) * 346 + 25, 66 + 0.52 * 225 + 50],
-    [5, 3, 60, 7 + (2.55 / 3) * 346 + 30, 66 + 0.52 * 225 + 60],
-    [undefined, 0, 50, 7 + 0.04 * 346 + 25, 66 + 225],
-    [undefined, 3, 60, 7 + 0.73 * 346 + 30, 66 + 225],
-  ])('칸 %s, 자리 %s, 크기 %s → (%s, %s)', (cell, slot, size, x, y) => {
-    const p = standingPoint({ layer, cell, slot, size });
-    expect(p.x).toBeCloseTo(x);
-    expect(p.y).toBeCloseTo(y);
   });
 });
 

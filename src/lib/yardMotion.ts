@@ -11,12 +11,11 @@ import {
 } from './pestAnimals.ts';
 import {
   nextYardLeg,
-  pickRoamTarget,
   yardRestMs,
-  type Bounds,
   type Point,
   type YardLeg,
 } from './pestMotion.ts';
+import { clampToFloor, randomFloorPoint, type Floor } from './yardLayout.ts';
 import { randomIntBetween, type RandomFn } from './random.ts';
 import type { PetId } from '../types/settings.ts';
 
@@ -100,13 +99,16 @@ type YardActivity =
   | { kind: 'chase'; target: PetId; left: number; best: number; stuck: number }
   | { kind: 'flee'; from: PetId; left: number; t: number };
 
-/** 마당 동물 하나의 상태(마당 기준 px, 발밑). 재기 값(bounds, homeSpot)은 hook이 채운다. */
+/** 비켜 가기에 쓰는 몸(이웃 동물, 움직이지 않는 장애물). */
+export type Body = { point: Point; size: number };
+
+/** 마당 동물 하나의 상태(장면 기준 px, 발밑). 재기 값(floor, homeSpot)은 hook이 채운다. */
 export type YardAnimalState = {
   id: PetId;
   size: number;
   point: Point;
-  /** 다니는 범위. */
-  bounds: Bounds;
+  /** 다니는 곳(볼록 다각형 + 장애물, #52 R1). */
+  floor: Floor;
   /** 좋아하는 물건 옆 자리. 놓인 물건이 없으면 undefined. */
   homeSpot: Point | undefined;
   leg: YardLeg;
@@ -131,11 +133,16 @@ function distance(a: Point, b: Point): number {
   return Math.hypot(b.x - a.x, b.y - a.y);
 }
 
-function clampTo(point: Point, b: Bounds): Point {
-  return {
-    x: Math.min(b.right, Math.max(b.left, point.x)),
-    y: Math.min(b.bottom, Math.max(b.top, point.y)),
-  };
+/**
+ * 움직이지 않는 장애물(놀이기구·큰 물건)을 비켜 갈 몸으로(#52 R1). 크기는 막히는 거리
+ * (가까운 거리 × minGapRatio)가 장애물 반지름과 같도록 정한다.
+ */
+function obstacleBodies(a: { size: number; floor: Floor }): Body[] {
+  const k = YARD_MOTION.nearRatio * YARD_MOTION.minGapRatio;
+  return a.floor.obstacles.map((o) => ({
+    point: o.center,
+    size: Math.max(1, (2 * o.radius) / k - a.size),
+  }));
 }
 
 /** 두 동물의 가까운 거리(px). */
@@ -274,8 +281,8 @@ export function crouchAmount(t: number): number {
 function startWalk(a: YardAnimalState, random: RandomFn): void {
   const to =
     a.leg.kind === 'home' && a.homeSpot
-      ? clampTo(a.homeSpot, a.bounds)
-      : pickRoamTarget({ bounds: a.bounds, random });
+      ? clampToFloor(a.homeSpot, a.floor)
+      : randomFloorPoint(a.floor, random);
   const path = makeWigglePath({ from: a.point, to, random });
   a.activity = {
     kind: 'walk',
@@ -340,9 +347,9 @@ function moveToward(
   goal: Point,
   speed: number,
   dt: number,
-  others: readonly YardAnimalState[],
+  others: readonly Body[],
   /** 돌아갈 장애물로 보지 않을 이웃(쫓는 대상). 너무 가까워지는 걸음은 그래도 막는다. */
-  ignore?: YardAnimalState,
+  ignore?: Body,
 ): number {
   const step = speed * dt;
   const gx = goal.x - a.point.x;
@@ -379,9 +386,9 @@ function moveToward(
   const vd = Math.hypot(vx, vy);
   if (vd === 0) return 0;
   const len = Math.min(step, gd);
-  const next = clampTo(
+  const next = clampToFloor(
     { x: a.point.x + (vx / vd) * len, y: a.point.y + (vy / vd) * len },
-    a.bounds,
+    a.floor,
   );
   if (blockedBy(a, next, others)) return 0;
   const moved = distance(a.point, next);
@@ -395,9 +402,9 @@ function blockerAhead(
   a: YardAnimalState,
   ux: number,
   uy: number,
-  others: readonly YardAnimalState[],
-): YardAnimalState | undefined {
-  let found: YardAnimalState | undefined;
+  others: readonly Body[],
+): Body | undefined {
+  let found: Body | undefined;
   let best = Infinity;
   for (const other of others) {
     const dx = other.point.x - a.point.x;
@@ -416,7 +423,7 @@ function blockerAhead(
 export function crowdsSpot(
   a: YardAnimalState,
   spot: Point,
-  others: readonly YardAnimalState[],
+  others: readonly Body[],
 ): boolean {
   return others.some(
     (other) =>
@@ -430,8 +437,8 @@ export function crowdsSpot(
 function blockedBy(
   a: YardAnimalState,
   next: Point,
-  others: readonly YardAnimalState[],
-): YardAnimalState | undefined {
+  others: readonly Body[],
+): Body | undefined {
   return others.find((other) => {
     const gap = nearDistance(a, other) * YARD_MOTION.minGapRatio;
     const after = distance(next, other.point);
@@ -547,7 +554,7 @@ function stepWalk(
   a: YardAnimalState,
   act: Extract<YardActivity, { kind: 'walk' }>,
   dt: number,
-  others: readonly YardAnimalState[],
+  others: readonly Body[],
   random: RandomFn,
 ): void {
   const base = getPestAnimal(a.id).speed;
@@ -581,7 +588,7 @@ function stepChase(
   act: Extract<YardActivity, { kind: 'chase' }>,
   dt: number,
   animals: readonly YardAnimalState[],
-  others: readonly YardAnimalState[],
+  others: readonly Body[],
   random: RandomFn,
 ): void {
   act.left -= dt * 1000;
@@ -608,7 +615,7 @@ function stepFlee(
   act: Extract<YardActivity, { kind: 'flee' }>,
   dt: number,
   animals: readonly YardAnimalState[],
-  others: readonly YardAnimalState[],
+  others: readonly Body[],
   random: RandomFn,
 ): void {
   act.left -= dt * 1000;
@@ -633,9 +640,9 @@ function stepFlee(
   const dx = a.point.x - chaser.point.x;
   const dy = a.point.y - chaser.point.y;
   const d = Math.hypot(dx, dy) || 1;
-  const away = clampTo(
+  const away = clampToFloor(
     { x: a.point.x + (dx / d) * 200, y: a.point.y + (dy / d) * 200 },
-    a.bounds,
+    a.floor,
   );
   const speed = yardSpeed(getPestAnimal(a.id).speed, YARD_MOTION.fleeSpeed);
   moveToward(a, away, speed, dt, others);
@@ -653,7 +660,11 @@ export function stepYard(
 ): YardAnimalState[] {
   for (const a of animals) {
     a.sideHeld += dt;
-    const others = animals.filter((o) => o !== a);
+    // 이웃 동물 + 움직이지 않는 장애물(#52 Y16). 쫓을 대상은 animals에서만 고른다.
+    const others: Body[] = [
+      ...animals.filter((o) => o !== a),
+      ...obstacleBodies(a),
+    ];
     const act = a.activity;
     if (act.kind === 'rest') stepRest(a, act, dt, animals, random);
     else if (act.kind === 'walk') stepWalk(a, act, dt, others, random);
@@ -681,14 +692,14 @@ export function startYardAnimal({
   id,
   size,
   point,
-  bounds,
+  floor,
   homeSpot,
   random,
 }: {
   id: PetId;
   size: number;
   point: Point;
-  bounds: Bounds;
+  floor: Floor;
   homeSpot: Point | undefined;
   random: RandomFn;
 }): YardAnimalState {
@@ -698,7 +709,7 @@ export function startYardAnimal({
     id,
     size,
     point,
-    bounds,
+    floor,
     homeSpot,
     leg,
     activity: restFor(yardRestMs({ leg, random }), random),

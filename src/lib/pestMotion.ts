@@ -262,12 +262,6 @@ export function facingSide({
   return side > 0.35 ? 1 : side < -0.35 ? -1 : flip;
 }
 
-/** 놀이터(마당) 안의 상자(마당 왼쪽 위 기준 px). */
-export type Box = { left: number; top: number; width: number; height: number };
-
-/** 마당 동물 그림 크기(px): 40칸 그림 1배(#51 설계 D1, 마당은 1배 장면). */
-export const YARD_PET_SIZE = 40;
-
 /** 마당 동물의 머무는 시간(ms)과 산책 횟수(설계 D40). */
 export const YARD_TIMING = {
   /** 좋아하는 물건 옆에 머무는 시간. */
@@ -280,75 +274,6 @@ export const YARD_TIMING = {
   roamStopsMin: 1,
   roamStopsMax: 2,
 } as const;
-
-/** 발밑이 풀밭 윗변보다 이만큼은 아래(px). */
-const YARD_GRASS_GAP = 8;
-/** 발밑 아래로 남길 여백(px, 그림자). */
-const YARD_BOTTOM_GAP = 4;
-
-/**
- * 마당에서 크기 size인 동물의 발밑이 있을 수 있는 범위. grassTop은 잰 칸 목록 윗변(하늘 아래, 설계 O1).
- * 몸(크기 + 가장 높은 걸음)은 마당 안에, 발밑은 풀밭 위에. 마당이 너무 작으면 가운데 한 점.
- */
-export function yardBounds({
-  area,
-  size,
-  grassTop,
-}: {
-  area: Area;
-  size: number;
-  grassTop: number;
-}): Bounds {
-  const half = size / 2;
-  const [left, right] =
-    area.width >= size
-      ? [half, area.width - half]
-      : [area.width / 2, area.width / 2];
-  const top = Math.max(grassTop + YARD_GRASS_GAP, size + MAX_GAIT_LIFT);
-  const bottom = area.height - YARD_BOTTOM_GAP;
-  const [minY, maxY] =
-    top <= bottom ? [top, bottom] : [area.height / 2, area.height / 2];
-  return { left, right, top: minY, bottom: maxY };
-}
-
-/** PR ③ 배치 비율(칸 목록 기준, 설계 D47). 칸은 3열, 그림 상자 왼쪽·위 비율. */
-const STAND = {
-  /** 칸 안 가로 위치(칸 너비 대비). */
-  inCell: 0.55,
-  /** 줄 높이(목록 높이 대비)와 줄 안 위쪽 여백. */
-  row: 0.5,
-  rowGap: 0.02,
-  /** 아래 줄에 설 때 첫 자리와 자리 간격(목록 너비 대비). */
-  slotStart: 0.04,
-  slotStep: 0.23,
-} as const;
-
-/**
- * 서 있는 자리(발밑, 마당 기준 px). cell이 있으면 그 칸 옆, 없으면 아래쪽 slot번째 자리.
- * layer는 잰 칸 목록 상자(설계 D41, D47: PR ③과 같은 자리).
- */
-export function standingPoint({
-  layer,
-  cell,
-  slot,
-  size,
-}: {
-  layer: Box;
-  cell: number | undefined;
-  slot: number;
-  size: number;
-}): Point {
-  if (cell === undefined) {
-    const left =
-      layer.left + (STAND.slotStart + slot * STAND.slotStep) * layer.width;
-    return { x: left + size / 2, y: layer.top + layer.height };
-  }
-  const col = cell % 3;
-  const row = Math.floor(cell / 3);
-  const left = layer.left + ((col + STAND.inCell) / 3) * layer.width;
-  const top = layer.top + (row * STAND.row + STAND.rowGap) * layer.height;
-  return { x: left + size / 2, y: top + size };
-}
 
 /** 마당 동물의 지금 일정: 좋아하는 물건 옆(home) 또는 돌아다니기(roam, left = 남은 들를 곳 수). */
 export type YardLeg = { kind: 'home' } | { kind: 'roam'; left: number };

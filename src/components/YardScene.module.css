@@ -1,122 +1,47 @@
-/* 마당: 폭 가득, 높이는 화면이 낮으면 줄인다(설계 D33, F9). 위 20%는 하늘. */
+/* 마당(#52): 화면 폭 가득(페이지 여백 밖까지), 높이는 탭 막대 위까지 남는 높이를 채운다(YardPage).
+   아래 92px는 닫힌 시트가 덮는다(Y15). 안의 장면은 1배 480 × 652 그대로 두고 yardLayout.sceneOffset으로 옮긴다(Y13). */
 .yard {
   position: relative;
-  height: min(300px, 42dvh);
-  min-height: 220px;
+  flex: 1 1 auto;
+  /* yardLayout.MIN_YARD_HEIGHT: 꼭 보일 칸·놀이기구 + 닫힌 시트. */
+  min-height: 274px;
+  margin: 0 calc(-1 * var(--space-4));
   overflow: hidden;
-  border: var(--border);
-  border-radius: var(--radius-card);
-  background: linear-gradient(var(--color-sky) 0 20%, var(--color-grass) 20%);
-  box-shadow: var(--shadow-pop);
+  border-top: var(--border);
+  background-color: var(--color-grass);
+  /* 칸(2000)·놓기 안내(2001)의 z-index가 마당 안에서만 겹치게: 시트(9)·사기 창(20) 위로 나오지 않는다. */
+  isolation: isolate;
+  image-rendering: pixelated;
 }
 
-.cloud {
+.scene {
   position: absolute;
-  top: 10px;
-  left: 12%;
-  width: 46px;
-  height: 16px;
-  border-radius: 999px;
-  background: var(--color-surface);
-  box-shadow:
-    16px -6px 0 -2px var(--color-surface),
-    30px 2px 0 -3px var(--color-surface);
+  top: 0;
+  left: 0;
 }
 
-/* 칸: 풀밭 위 3열 × 2줄. 동물보다 위에 있어 "+"·"바꾸기"가 가려지지 않는다(F9). */
-.cells {
+.ground {
   position: absolute;
-  z-index: 2;
-  inset: 22% 2% 3%;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-template-rows: 1fr 1.15fr;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.cellItem {
-  display: grid;
-}
-
-.cell {
-  position: relative;
-  display: grid;
-  min-width: 44px;
-  min-height: 44px;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-tile);
-  background: transparent;
-  color: var(--color-ink);
-  font: inherit;
-  cursor: pointer;
-}
-
-.cell:focus-visible {
-  outline: 3px solid var(--color-focus);
-  outline-offset: -3px;
-}
-
-.cell::before {
-  position: absolute;
-  bottom: 14%;
-  width: 62%;
-  height: 16%;
-  border-radius: 50%;
-  background: rgb(58 46 46 / 10%);
-  content: '';
-}
-
-.art {
-  position: relative;
+  inset: 0;
   display: block;
-  /* 픽셀 물건의 바닥이 칸 그림자(아래 14~30%)에 닿게 칸 아래에 붙인다. */
-  align-self: end;
-  margin-bottom: 14px;
-  line-height: 0;
+  image-rendering: pixelated;
+  user-select: none;
 }
 
-.yard[data-placing='true'] .cell {
-  background: rgb(255 255 255 / 30%);
-  box-shadow: inset 0 0 0 3px var(--color-pink);
-}
-
-.plus {
-  display: grid;
-  width: 48px;
-  height: 48px;
-  place-items: center;
-  border: 3px dashed var(--color-pink-strong);
-  border-radius: 50%;
-  background: rgb(255 225 234 / 80%);
-  color: var(--color-pink-strong);
-  font-size: 1.5rem;
-  font-weight: 800;
-}
-
-.swap {
+/* 놀이기구·칸 물건·동물: 한 층에서 발밑 순서(z-index = yardLayout.depth)로 겹친다(Y17). 누를 수 없다. */
+.things {
   position: absolute;
-  bottom: 4px;
-  padding: 1px 8px;
-  border: var(--border);
-  border-radius: 999px;
-  background: var(--color-surface);
-  font-size: 0.75rem;
-  font-weight: 700;
-}
-
-/* 동물: 자리는 useYardMotion이 프레임마다 transform으로 정한다(마당 기준 px). 누를 수 없다.
-   처음 잴 때까지 숨긴다(0,0에서 번쩍이지 않게). 겹침 순서는 프레임마다 z-index(이 층 안에서만). */
-.animals {
-  position: absolute;
-  z-index: 1;
   inset: 0;
   pointer-events: none;
 }
 
+.thing {
+  position: absolute;
+  line-height: 0;
+}
+
+/* 동물: 자리는 useYardMotion이 프레임마다 transform으로 정한다(장면 기준 px).
+   처음 잴 때까지 숨긴다(0,0에서 번쩍이지 않게). */
 .animal {
   position: absolute;
   top: 0;
@@ -131,9 +56,105 @@
   transform-origin: 50% 95%;
 }
 
+/* 칸: 그림 층보다 늘 위(Y17). 버튼은 마름모와 물건이 서는 위쪽을 덮는 48 × 48(Y12). */
+.cells {
+  position: absolute;
+  z-index: 2000;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+
+.cellItem {
+  position: absolute;
+  display: grid;
+}
+
+.cell {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-tile);
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.cell:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 0;
+}
+
+/* 빈 칸 무늬(Y8): 평소 잔디보다 살짝 밝은 마름모, 찬 칸은 감춘다. */
+.tile {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  display: block;
+}
+
+.tile polygon {
+  fill: rgb(255 255 255 / 28%);
+}
+
+.cell[data-filled='true'] .tile {
+  display: none;
+}
+
+/* 놓기 모드: 흰 점선 마름모 + "+"(찬 칸은 "바꾸기"). */
+.yard[data-placing='true'] .tile {
+  display: block;
+}
+
+.yard[data-placing='true'] .tile polygon {
+  fill: rgb(255 255 255 / 40%);
+  stroke: var(--color-surface);
+  stroke-dasharray: 4 3;
+  stroke-width: 2;
+}
+
+.plus {
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  display: grid;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  border: 2px solid var(--color-ink);
+  border-radius: 50%;
+  background: var(--color-pink);
+  color: var(--color-ink);
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1;
+  transform: translateX(-50%);
+}
+
+.swap {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  padding: 1px 6px;
+  border: var(--border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  font-size: 0.75rem;
+  font-weight: 700;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
 .banner {
   position: absolute;
-  z-index: 3;
+  z-index: 2001;
   top: 8px;
   left: 50%;
   display: flex;
@@ -157,11 +178,4 @@
   background: var(--color-bg);
   color: var(--color-ink);
   font: inherit;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .yard * {
-    animation: none;
-    transition: none;
-  }
 }

@@ -66,7 +66,7 @@ const BAYER = [
 ] as const;
 
 /** Bayer 4×4 디더링 값(-0.47 ~ 0.47). */
-const dith = (x: number, y: number): number =>
+export const dith = (x: number, y: number): number =>
   BAYER[y & 3]![x & 3]! / 16 - 0.47;
 
 function local(e: Ellipse, x: number, y: number): [number, number] {

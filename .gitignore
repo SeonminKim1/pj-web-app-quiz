@@ -38,6 +38,8 @@ public/data/quiz/
 
 # sdd-init-react 임시 폴더
 .sdd-init-tmp/
+# 놀이터 마당 배경(npm run build:yard가 src/lib/pixel/yardArt.ts로 굽는 생성물)
+src/assets/yard/
 # 글꼴(npm run fonts가 node_modules/pretendard에서 복사하는 생성물)
 public/fonts/
 

@@ -1,12 +1,116 @@
-/* 탭 내용: 카드 한 줄을 가로로 넘긴다(설계 D33). 아래 고정 탭 막대 높이만큼 페이지가 비워 둔다. */
+/* 아래 시트(#52 Y15): 탭 막대 바로 위에 붙는다. 닫히면 92px(손잡이 줄 + 카드 윗부분), 열리면 300px.
+   탭 막대 높이 66px = 위아래 여백 8px × 2 + 탭 48px + 윗선 2px. 색·모서리·그림자는 토큰만(Y10). */
+.drawer {
+  position: fixed;
+  z-index: 9;
+  right: 0;
+  bottom: calc(66px + env(safe-area-inset-bottom, 0px));
+  left: 0;
+  display: flex;
+  max-width: 480px;
+  height: 92px;
+  margin: 0 auto;
+  flex-direction: column;
+  border: var(--border);
+  border-bottom: 0;
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-pop);
+  cursor: pointer;
+  transition: height 200ms ease-out;
+}
+
+.drawer[data-open='true'] {
+  height: 300px;
+  cursor: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drawer {
+    transition: none;
+  }
+}
+
+.handle {
+  display: grid;
+  flex: none;
+  min-height: 44px;
+  justify-items: center;
+  align-content: center;
+  gap: 4px;
+  padding: 6px var(--space-4) 4px;
+  border: 0;
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.handle:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: -3px;
+}
+
+.grip {
+  width: 40px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--color-ink-soft);
+}
+
+/* 탭 내용: 카드 한 줄을 가로로 넘긴다(설계 D33). 닫히면 윗부분만 보인다. */
 .panel {
-  margin-top: var(--space-4);
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.drawer[data-open='true'] .panel {
+  overflow-y: auto;
+}
+
+/* 안내 줄 자리(Y6): 손잡이 바로 위, 시트를 따라 올라간다. */
+.bubbleSlot {
+  position: absolute;
+  right: var(--space-4);
+  bottom: calc(100% + var(--space-2));
+  left: var(--space-4);
+  display: flex;
+  justify-content: center;
+  cursor: auto;
+  /* 말풍선 둘레의 빈 자리는 아래 마당 칸으로 누름을 흘려보낸다. */
+  pointer-events: none;
+}
+
+.bubble {
+  display: flex;
+  pointer-events: auto;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4);
+  border: var(--border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-pressed);
+  font-weight: 700;
+}
+
+.bubbleAction {
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: var(--border);
+  border-radius: 999px;
+  background: var(--color-pink);
+  color: var(--color-ink);
+  font: inherit;
+  font-weight: 700;
 }
 
 .row {
   display: flex;
   gap: var(--space-3);
-  margin: 0 calc(-1 * var(--space-4));
+  margin: 0;
   padding: var(--space-1) var(--space-4) var(--space-3);
   overflow-x: auto;
   list-style: none;
@@ -108,8 +212,7 @@
 }
 
 .hats {
-  max-height: 34dvh;
-  overflow-y: auto;
+  padding: 0 var(--space-4);
 }
 
 /* 화면 아래 고정 탭 막대(엄지가 닿는 자리, D33). */
@@ -156,35 +259,6 @@
 .price:focus-visible {
   outline: 3px solid var(--color-focus);
   outline-offset: 2px;
-}
-
-.notice {
-  position: fixed;
-  z-index: 11;
-  right: var(--space-4);
-  bottom: calc(80px + env(safe-area-inset-bottom, 0px));
-  left: var(--space-4);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  max-width: 448px;
-  margin: 0 auto;
-  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
-  border-radius: 999px;
-  background: var(--color-ink);
-  color: var(--color-surface);
-  font-weight: 700;
-}
-
-.noticeAction {
-  min-height: 44px;
-  padding: 0 var(--space-3);
-  border: 2px solid var(--color-surface);
-  border-radius: 999px;
-  background: var(--color-pink);
-  color: var(--color-ink);
-  font: inherit;
-  font-weight: 700;
 }
 
 .backdrop {

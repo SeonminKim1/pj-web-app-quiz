@@ -404,3 +404,92 @@ it('놓기 모드에서 사기 시트의 Esc는 시트만 닫는다', async () =
     '어느 칸에 놓을까요?',
   );
 });
+
+const handle = () =>
+  screen.getByRole('button', { name: /올려서 보기|내려서 마당 보기/ });
+
+// Value: protects=새 물건이 없으면 시트가 닫힌 채, 있으면 내 물건으로 열린 채 들어온다(#52 Y9); fails_when=처음 열림 규칙이 바뀌면(마당이 가려지거나 새 물건이 안 보이면); why_new=아래 시트가 새로 생김; seam=none; no_claim=시트 높이·움직임(CSS)
+it('시트는 새 물건이 있을 때만 열린 채 들어온다', () => {
+  renderAt('/playground');
+  expect(handle()).toHaveAttribute('aria-expanded', 'false');
+  expect(handle()).toHaveTextContent('상점 · 올려서 보기');
+});
+
+it('새 물건이 있으면 내 물건 시트가 열린 채 들어온다', () => {
+  renderAt('/playground', { earnedRewards: ['item-yarn-pink'] });
+  expect(handle()).toHaveAttribute('aria-expanded', 'true');
+  expect(handle()).toHaveTextContent('내 물건 · 내려서 마당 보기');
+});
+
+// Value: protects=놓기 요청으로 들어오면 시트를 닫고, 보여 주지 않은 새 물건은 본 것으로 기록하지 않는다(#52 Y5·Y9); fails_when=닫힌 시트에서도 본 것으로 기록하면(점이 몰래 꺼짐); why_new=본 것 기록이 시트 열림에 묶임; seam=none; no_claim=결과 카드 쪽 흐름
+it('놓기 요청으로 오면 닫힌 시트, 새 물건은 안 본 채로 남는다', () => {
+  renderAt(
+    { pathname: '/playground', state: { place: 'item-yarn-pink' } },
+    { earnedRewards: ['item-yarn-pink', 'item-ball-sky'] },
+  );
+  expect(within(yard()).getByRole('status')).toHaveTextContent(
+    '어느 칸에 놓을까요?',
+  );
+  expect(handle()).toHaveAttribute('aria-expanded', 'false');
+  expect(store.load().seenRewards ?? []).not.toContain('item-ball-sky');
+});
+
+// Value: protects=탭이 시트를 연다: 닫힌 때 탭은 그 탭으로 열고, 열린 탭을 다시 누르면 닫고, 다른 탭은 바꾸기만(#52 Y4); fails_when=탭이 시트 열림을 모르면(눌러도 안 보임); why_new=탭과 시트의 관계가 새로 생김; seam=none; no_claim=none beyond protects
+it('탭을 누르면 그 탭으로 시트가 열리고, 같은 탭을 다시 누르면 닫힌다', async () => {
+  const user = renderAt('/playground');
+  await user.click(screen.getByRole('tab', { name: '모자' }));
+  expect(handle()).toHaveAttribute('aria-expanded', 'true');
+  expect(handle()).toHaveTextContent('모자 · 내려서 마당 보기');
+  await user.click(screen.getByRole('tab', { name: '상점' }));
+  expect(handle()).toHaveAttribute('aria-expanded', 'true');
+  await user.click(screen.getByRole('tab', { name: '상점' }));
+  expect(handle()).toHaveAttribute('aria-expanded', 'false');
+  // 손잡이로도 열고 닫는다.
+  await user.click(handle());
+  expect(handle()).toHaveAttribute('aria-expanded', 'true');
+});
+
+// Value: protects=놓기를 누르면 시트가 닫혀 마당 칸이 다 보이고, 놓은 뒤에도 닫힌 채(#52 Y5); fails_when=열린 시트가 앞쪽 칸을 덮은 채 칸을 고르게 하면; why_new=시트가 새로 생김; seam=none; no_claim=스크롤 위치
+it('놓기를 누르면 시트가 닫히고, 놓은 뒤에도 닫힌 채다', async () => {
+  const user = renderAt('/playground', { earnedRewards: ['item-yarn-pink'] });
+  await user.click(screen.getByRole('button', { name: '분홍 털실 공 놓기' }));
+  expect(handle()).toHaveAttribute('aria-expanded', 'false');
+  await user.click(
+    within(yard()).getByRole('button', {
+      name: '칸 2, 비어 있음, 여기에 놓기',
+    }),
+  );
+  expect(handle()).toHaveAttribute('aria-expanded', 'false');
+});
+
+// Value: protects=놓기 모드가 아닐 때 칸을 누르면 내 물건 시트가 열려 고를 물건이 바로 보인다(#52 Y7); fails_when=탭만 바뀌고 시트가 닫혀 있으면; why_new=시트가 새로 생김; seam=none; no_claim=none beyond protects
+it('놓을 물건이 남았으면 칸을 누를 때 내 물건 시트가 열린다', async () => {
+  const user = renderAt('/playground', {
+    earnedRewards: ['item-yarn-pink'],
+    seenRewards: ['item-yarn-pink'],
+  });
+  expect(handle()).toHaveAttribute('aria-expanded', 'false');
+  await user.click(
+    within(yard()).getByRole('button', { name: '칸 2, 비어 있음' }),
+  );
+  expect(handle()).toHaveAttribute('aria-expanded', 'true');
+  expect(handle()).toHaveTextContent('내 물건');
+});
+
+// Value: protects=Esc는 사기 시트 → 놓기 모드 → 열린 시트 순으로 하나씩 닫는다(#52 Y14, D23); fails_when=한 번에 여러 개가 닫히거나 시트가 Esc로 안 닫히면; why_new=아래 시트가 Esc 순서에 들어옴; seam=none; no_claim=포커스 이동
+it('Esc는 열린 아래 시트를 닫는다(놓기 모드가 먼저)', async () => {
+  const user = renderAt('/playground');
+  await user.click(screen.getByRole('tab', { name: '상점' }));
+  expect(handle()).toHaveAttribute('aria-expanded', 'true');
+  await user.keyboard('{Escape}');
+  expect(handle()).toHaveAttribute('aria-expanded', 'false');
+});
+
+// Value: protects=닫힌 시트의 카드는 키보드·스크린리더에서 빠진다(#52 Y14); fails_when=inert를 빼서 보이지 않는 카드에 포커스가 가면; why_new=시트가 새로 생김; seam=jsdom은 inert를 속성으로만 확인; no_claim=실제 브라우저의 inert 동작
+it('닫힌 시트의 카드 목록은 inert, 열리면 풀린다', async () => {
+  const user = renderAt('/playground');
+  const panel = document.getElementById('yard-sheet-panel')!;
+  expect(panel).toHaveAttribute('inert');
+  await user.click(handle());
+  expect(panel).not.toHaveAttribute('inert');
+});

@@ -1,16 +1,24 @@
-/* 아래 고정 탭 막대만큼 비워 둔다(설계 D33). */
+/* 마당이 탭 막대 위까지 남는 높이를 채운다(#52 Y13). 탭 막대 66px(ItemShelf.module.css)만큼 비워 둔다. */
 .page {
-  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  padding-bottom: calc(66px + env(safe-area-inset-bottom, 0px));
 }
 
+/* 손잡이 위 흰 말풍선 한 줄(Y6). */
 .line {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  margin: var(--space-3) 0 0;
-  color: var(--color-ink-soft);
+  margin: 0;
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4);
+  border: var(--border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-pressed);
+  color: var(--color-ink);
   font-weight: 700;
   text-align: center;
 }

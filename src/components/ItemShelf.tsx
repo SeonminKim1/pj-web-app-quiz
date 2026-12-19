@@ -149,7 +149,7 @@ export function ItemShelf({
   return (
     <>
       <div
-        className={styles.sheet}
+        className={styles.drawer}
         data-open={open}
         // 닫힌 시트의 카드 윗부분을 눌러도 연다(카드는 inert라 시트가 누름을 받는다, Y15).
         onClick={() => {

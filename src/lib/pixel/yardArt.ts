@@ -70,6 +70,25 @@ function backEdgeY(x: number): number {
     : TOP[1] + ((x - TOP[0]) * SCENE.halfH) / SCENE.halfW;
 }
 
+/** 둘레 풀밭 무늬. (x + y) % 7과 Bayer 4×4라 가로·세로 28px마다 되풀이된다(MEADOW_TILE). */
+function meadowGrass(x: number, y: number): string {
+  if ((x + y) % 7 === 0 && dith(x, y) > 0.3) return GRASS[1];
+  return dith(x, y) > 0 ? GRASS[2] : GRASS[1];
+}
+
+/** 풀밭 무늬가 되풀이되는 길이(px): 7과 4의 최소공배수. */
+export const MEADOW_TILE = 28;
+
+/**
+ * 풀밭 타일(28 × 28). 화면이 장면(652)보다 길면 마당 바탕에 장면 원점에 맞춰 깔아,
+ * 배경 그림 아래가 무늬 없는 판으로 끊기지 않게 한다(design-review FINDING-003).
+ */
+export function meadowTile(): Grid {
+  const g = grid(MEADOW_TILE, MEADOW_TILE);
+  paint(g, () => true, meadowGrass);
+  return g;
+}
+
 /** 둘레 풀밭(마당보다 한 톤 진하게, 디더링)과 하늘·구름·해·먼 산등성이. */
 function meadow(g: Grid, rand: () => number): void {
   const { horizon } = SCENE;
@@ -79,8 +98,7 @@ function meadow(g: Grid, rand: () => number): void {
     (x, y) => {
       if (y < horizon)
         return y + dith(x, y) * 8 < horizon * 0.55 ? SKY[1] : SKY[0];
-      if ((x + y) % 7 === 0 && dith(x, y) > 0.3) return GRASS[1];
-      return dith(x, y) > 0 ? GRASS[2] : GRASS[1];
+      return meadowGrass(x, y);
     },
   );
   // 구름 둘.

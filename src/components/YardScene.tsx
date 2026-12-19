@@ -12,6 +12,7 @@ import {
   type ReactElement,
 } from 'react';
 import ground from '../assets/yard/ground.png';
+import meadow from '../assets/yard/meadow.png';
 import {
   useYardMotion,
   type YardAnimalInput,
@@ -133,6 +134,11 @@ export function YardScene({
       className={styles.yard}
       aria-label="놀이터 마당"
       data-placing={placing !== undefined}
+      // 장면보다 긴 화면: 배경 그림 아래를 같은 풀밭 무늬로 잇는다(타일 원점 = 장면 원점).
+      style={{
+        backgroundImage: `url(${meadow})`,
+        backgroundPosition: `${offset.x}px ${offset.y}px`,
+      }}
     >
       <div
         className={styles.scene}

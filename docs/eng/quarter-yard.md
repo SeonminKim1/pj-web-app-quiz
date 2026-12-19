@@ -8,7 +8,7 @@ Branch: `feat/quarter-yard` (2026-12-19). 문제, 고른 방향, 디자인 결�
 | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | `src/lib/yardLayout.ts`                                  | 마당 기하 한 곳: 쿼터뷰 변환, 칸 6개, 배경 놀이기구, 장면 맞추기, 다니는 바닥(볼록 다각형) + 장애물, 서 있는 자리, 겹침 순서. 순수 함수 |
 | `src/lib/pixel/yardArt.ts`                               | 배경(풀밭·하늘·나무·울타리·모래밭)과 놀이기구 픽셀 그림. 색은 `palette.ts`의 `SCENE_RAMPS`                                              |
-| `scripts/yard-art.ts`                                    | 배경을 1배 PNG로 굽는다 → `src/assets/yard/ground.png`(커밋 안 함)                                                                      |
+| `scripts/yard-art.ts`                                    | 배경을 1배 PNG로 굽는다 → `src/assets/yard/ground.png`, 키 큰 화면에서 그 아래를 잇는 28×28 풀밭 타일 `meadow.png`(커밋 안 함)          |
 | `src/lib/yardMotion.ts`, `src/hooks/useYardMotion.ts`    | 움직임 규칙(D48~D52)은 그대로, 범위만 바닥 다각형으로. 놀이기구·큰 물건은 비켜 갈 이웃                                                  |
 | `src/components/YardScene.tsx`                           | 장면(480 × 652) 하나를 마당 안에 옮겨 둔다. 그림은 발밑 순서, 칸 버튼·표시는 늘 위                                                      |
 | `src/components/ItemShelf.tsx`, `src/pages/YardPage.tsx` | 아래 시트(닫힘 92px, 열림 300px), 탭과 시트, Esc 순서, 안내 말풍선                                                                      |

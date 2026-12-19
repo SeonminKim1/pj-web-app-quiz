@@ -46,15 +46,15 @@ npm run preview      # http://localhost:4173/q/<id>/
 
 `build`는 아래 단계를 차례로 돌립니다. 단계 하나만 다시 돌릴 수도 있습니다.
 
-| 단계          | 하는 일                                                                        |
-| ------------- | ------------------------------------------------------------------------------ |
-| `build:data`  | 주제 파일(`data/*.json`) 검사, 공유 카드·등록부 검사, `public/data/quiz/` 생성 |
-| `build:fonts` | Pretendard 글꼴을 `public/fonts/`로 복사                                       |
-| `build:yard`  | 놀이터 마당 배경을 `src/assets/yard/ground.png`로 굽기(생성물, 커밋 안 함)     |
-| `build:app`   | `tsc -b && vite build` → `dist/`                                               |
-| `build:og`    | 주제별 등록부의 id마다 `dist/<q·m>/<id>/index.html`과 카드 PNG                 |
-| `build:sw`    | `dist/sw.js`(오프라인용 서비스 워커) 생성                                      |
-| `check:dist`  | 빌드 결과 검사(파일, OG 주소, `#q-data`, 서비스 워커·manifest 아이콘)          |
+| 단계          | 하는 일                                                                         |
+| ------------- | ------------------------------------------------------------------------------- |
+| `build:data`  | 주제 파일(`data/*.json`) 검사, 공유 카드·등록부 검사, `public/data/quiz/` 생성  |
+| `build:fonts` | Pretendard 글꼴을 `public/fonts/`로 복사                                        |
+| `build:yard`  | 놀이터 마당 배경·풀밭 타일을 `src/assets/yard/*.png`로 굽기(생성물, 커밋 안 함) |
+| `build:app`   | `tsc -b && vite build` → `dist/`                                                |
+| `build:og`    | 주제별 등록부의 id마다 `dist/<q·m>/<id>/index.html`과 카드 PNG                  |
+| `build:sw`    | `dist/sw.js`(오프라인용 서비스 워커) 생성                                       |
+| `check:dist`  | 빌드 결과 검사(파일, OG 주소, `#q-data`, 서비스 워커·manifest 아이콘)           |
 
 `build:yard`는 `npm run dev`·`npm test` 앞에도 돈다(`predev`·`pretest`). 배경 그림을 고치면 `src/lib/pixel/yardArt.ts`를 바꾸고 `npm run build:yard`로 다시 굽는다.
 

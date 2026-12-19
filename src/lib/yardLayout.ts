@@ -257,7 +257,18 @@ export function clampToFloor(p: Point, floor: Floor): Point {
   return best;
 }
 
-/** 장애물 안이면 그 둘레 밖(반지름 + margin)으로 민다. */
+/** 점이 어떤 장애물 안에도 없는가. */
+function clearOfObstacles(p: Point, floor: Floor): boolean {
+  return floor.obstacles.every(
+    (o) => Math.hypot(p.x - o.center.x, p.y - o.center.y) >= o.radius,
+  );
+}
+
+/**
+ * 장애물 안이면 그 둘레 밖(반지름 + margin)으로 민 뒤 바닥 안으로 당긴다.
+ * 바닥 가장자리가 가까우면 당기면서 다시 장애물 안으로 들어갈 수 있으니(낮은 화면의 앞 칸),
+ * 그때는 장애물 둘레를 처음 민 방향부터 양쪽으로 번갈아 돌며 바닥 안이면서 밖인 자리를 찾는다.
+ */
 function outOfObstacles(p: Point, floor: Floor, margin: number): Point {
   let q = p;
   for (const o of floor.obstacles) {
@@ -271,7 +282,26 @@ function outOfObstacles(p: Point, floor: Floor, margin: number): Point {
         ? { x: o.center.x + r, y: o.center.y }
         : { x: o.center.x + (dx / d) * r, y: o.center.y + (dy / d) * r };
   }
-  return clampToFloor(q, floor);
+  const clamped = clampToFloor(q, floor);
+  const hit = floor.obstacles.find(
+    (o) =>
+      Math.hypot(clamped.x - o.center.x, clamped.y - o.center.y) < o.radius,
+  );
+  if (!hit) return clamped;
+  const r = hit.radius + margin;
+  const start = Math.atan2(p.y - hit.center.y, p.x - hit.center.x);
+  for (let k = 1; k <= 16; k++) {
+    const turn = (k % 2 === 1 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 8);
+    const c = clampToFloor(
+      {
+        x: hit.center.x + Math.cos(start + turn) * r,
+        y: hit.center.y + Math.sin(start + turn) * r,
+      },
+      floor,
+    );
+    if (clearOfObstacles(c, floor)) return c;
+  }
+  return clamped;
 }
 
 /**
@@ -318,12 +348,18 @@ export function randomFloorPoint(floor: Floor, random: RandomFn): Point {
 /** 물건 옆에 설 때 물건 가운데에서 떨어지는 가로 거리(px). */
 const BESIDE = 28;
 
-/** 좋아하는 물건 옆 자리(발밑): 장면 가운데 쪽으로 BESIDE만큼, 조금 앞. */
+/**
+ * 좋아하는 물건 옆 자리(발밑): 장면 가운데 쪽으로 BESIDE만큼, 조금 앞.
+ * 가운데에 붙은 앞 두 칸(5·6번)은 서로 맞닿아 가운데 쪽이면 두 자리가 겹치므로 바깥쪽으로, 조금 더 앞에 선다.
+ */
 function besideCell(cell: number): Point | undefined {
   const c = CELLS[cell];
   if (!c) return undefined;
-  const side = c.center.x > SCENE.x0 ? -1 : 1;
-  return { x: c.center.x + side * BESIDE, y: c.center.y + 4 };
+  const toCenter = c.center.x > SCENE.x0 ? -1 : 1;
+  const middle = Math.abs(c.center.x - SCENE.x0) < BESIDE;
+  return middle
+    ? { x: c.center.x - toCenter * BESIDE, y: c.center.y + 8 }
+    : { x: c.center.x + toCenter * BESIDE, y: c.center.y + 4 };
 }
 
 /**

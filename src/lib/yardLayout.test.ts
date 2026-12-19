@@ -147,6 +147,26 @@ describe('다니는 바닥(Y16)', () => {
     }
   });
 
+  it.each([
+    { width: 360, height: MIN_YARD_HEIGHT },
+    { width: 360, height: 450 },
+  ])(
+    '$width × $height 낮은 화면, 앞 두 칸에 큰 물건: 고른 지점이 바닥 가장자리에 밀려 물건 안으로 돌아가지 않는다',
+    (view) => {
+      const floor = {
+        poly: walkPolygon(view, YARD_PET_SIZE),
+        obstacles: obstacles([4, 5]),
+      };
+      const random = seeded(11);
+      for (let i = 0; i < 3000; i++) {
+        const p = randomFloorPoint(floor, random);
+        expect(insidePoly(p, floor.poly, 1e-6)).toBe(true);
+        for (const o of floor.obstacles)
+          expect(distance(p, o.center)).toBeGreaterThanOrEqual(o.radius);
+      }
+    },
+  );
+
   it('밖의 점은 가장 가까운 가장자리로 당기고, 안의 점은 그대로', () => {
     const floor = {
       poly: [
@@ -192,6 +212,14 @@ describe('서 있는 자리(Y18)', () => {
     }
     const ys = LINE_SPOTS.map((p) => p.y);
     expect(Math.max(...ys)).toBe(ys[3]);
+  });
+
+  it('물건 옆 자리끼리는 동물 하나 이상 떨어져 있다(맞닿은 앞 두 칸도)', () => {
+    for (let a = 0; a < CELLS.length; a++)
+      for (let b = a + 1; b < CELLS.length; b++)
+        expect(
+          distance(standingSpot(a, 0), standingSpot(b, 0)),
+        ).toBeGreaterThanOrEqual(YARD_PET_SIZE);
   });
 
   it('물건 옆 자리는 다른 큰 물건 칸과 겹치지 않는다', () => {

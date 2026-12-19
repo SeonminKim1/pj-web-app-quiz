@@ -111,6 +111,22 @@ export function YardScene({
     item?.kind === 'big' ? [cell] : [],
   );
   const motion = useYardMotion({ yardRef, animals, bigCells });
+  // 놓기를 누른 버튼은 닫힌 시트(inert) 안으로 들어가 포커스가 사라진다.
+  // 그때는 첫 빈 칸(없으면 칸 1)으로 옮겨 키보드로 바로 고르게 한다(Y14).
+  const cellsRef = useRef<HTMLOListElement>(null);
+  const isPlacing = placing !== undefined;
+  useEffect(() => {
+    if (!isPlacing) return;
+    const active = document.activeElement;
+    if (active && active !== document.body && !active.closest('[inert]')) {
+      return;
+    }
+    const cells = cellsRef.current?.querySelectorAll('button');
+    const empty = [...(cells ?? [])].find(
+      (cell) => cell.dataset.filled === 'false',
+    );
+    (empty ?? cells?.[0])?.focus();
+  }, [isPlacing]);
   return (
     <section
       ref={yardRef}
@@ -180,7 +196,7 @@ export function YardScene({
             />
           ))}
         </div>
-        <ol className={styles.cells}>
+        <ol ref={cellsRef} className={styles.cells}>
           {Array.from({ length: YARD_CELLS }, (_, index) => {
             const item = items[index];
             const box = CELLS[index]!.box;

@@ -1,6 +1,8 @@
 import type { ReactElement, ReactNode } from 'react';
 import { GoldBadge } from './StatusViews.tsx';
 import { SettingsButton } from './SettingsButton.tsx';
+import { PixelText } from './PixelText.tsx';
+import { isPixelText } from '../lib/pixel/glyphs.ts';
 import styles from './PageHeader.module.css';
 
 type PageHeaderProps = {
@@ -55,7 +57,7 @@ export function PageHeader({
         </Title>
         {count && (
           <span className={styles.count} aria-hidden="true">
-            {count}
+            {isPixelText(count) ? <PixelText text={count} scale={2} /> : count}
           </span>
         )}
         <span className={styles.end}>

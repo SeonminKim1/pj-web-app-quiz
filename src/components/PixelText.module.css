@@ -1,0 +1,6 @@
+/* 픽셀 숫자는 글자 줄 안에서 그림 높이만큼만 차지한다(아래 기준선 틈 없이). */
+.text {
+  display: inline-flex;
+  vertical-align: middle;
+  line-height: 0;
+}

@@ -402,7 +402,11 @@ describe('이전·다음 이동', () => {
     const header = document.querySelector('header')!;
     expect(within(header).getByText('넌센스')).toBeInTheDocument();
     expect(within(header).getByText('스테이지 1')).toBeInTheDocument();
-    expect(screen.getByText('5/10')).toBeInTheDocument();
+    expect(
+      within(header).getByText(
+        (_, el) => el?.getAttribute('data-pixel-text') === '5/10',
+      ),
+    ).toBeInTheDocument();
     const input = () => screen.getByRole('textbox', { name: '정답 입력' });
     await user.type(input(), '쓰다만');
 

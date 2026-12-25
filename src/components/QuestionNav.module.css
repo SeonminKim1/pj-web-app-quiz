@@ -34,10 +34,11 @@
 
 /* 문제 하나 = 픽셀 하트 하나(#53 설계 결정 10). 속 색은 color(하트 그림의 currentColor).
    하트 14px(2배)·지금 21px(3배), 글자 크기를 따르지 않는다. 360px에서 MBTI 16개도 한 줄: 15×14 + 21 + 15 = 246px
-   (큰 글자에서 n/10이 같은 줄로 내려와도 들어간다). */
+   그보다 좁으면(좁은 기기 + 큰 글자로 n/10이 같은 줄에 올 때) 하트가 다음 줄로 넘어가 숫자를 덮지 않는다. */
 .track {
   display: flex;
   max-width: 280px;
+  flex-wrap: wrap;
   align-items: flex-end;
   gap: 1px;
 }

@@ -44,6 +44,11 @@
   touch-action: manipulation;
 }
 
+/* 축 상자가 바깥을 잘라(overflow: hidden) 포커스 테두리는 버튼 안쪽에 그린다. */
+.option:focus-visible {
+  outline-offset: -4px;
+}
+
 .option + .option {
   border-left: var(--border);
 }

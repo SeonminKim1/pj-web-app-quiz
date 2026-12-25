@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import { useEffect, useRef, type ReactElement } from 'react';
 import styles from './QuestionNav.module.css';
 
 /** › 버튼이 하는 일: 다음 문제, 결과 보기(넌센스 마지막), 막힘(MBTI 마지막). */
@@ -29,11 +29,19 @@ export function QuestionNav({
   onPrev,
   onNext,
 }: QuestionNavProps): ReactElement {
+  const prevRef = useRef<HTMLButtonElement>(null);
+  // ›로 맞힌 문제에 오면 ›가 사라져 포커스가 문서 맨 앞으로 튄다. 그때는 ‹로 옮긴다.
+  const movedByNext = useRef(false);
+  useEffect(() => {
+    if (movedByNext.current && solved) prevRef.current?.focus();
+    movedByNext.current = false;
+  }, [current, solved]);
   return (
     <div role="group" aria-label="문제 이동" className={styles.nav}>
       <button
         type="button"
         className={styles.arrow}
+        ref={prevRef}
         aria-label="이전 문제"
         disabled={!canPrev}
         onClick={onPrev}
@@ -49,7 +57,10 @@ export function QuestionNav({
           className={styles.arrow}
           aria-label={next === 'result' ? '결과 보기' : '다음 문제'}
           disabled={next === 'disabled'}
-          onClick={onNext}
+          onClick={() => {
+            movedByNext.current = true;
+            onNext();
+          }}
         >
           ›
         </button>

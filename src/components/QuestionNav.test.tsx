@@ -1,5 +1,6 @@
 // Value: protects=진행 점이 문제마다 한 칸이고 맞힌 칸·지금 칸을 표시한다; fails_when=칸 수가 문제 수와 어긋나거나 맞힘·지금 표시가 다른 칸에 붙으면; why_new=진행 칸은 FINDING-004에서 새로 생김(#53에서 머리 아래로 옮김); seam=none; no_claim=칸 색(CSS)
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { expect, it } from 'vitest';
 import { ProgressDots, QuestionNav } from './QuestionNav.tsx';
 
@@ -41,4 +42,31 @@ it('맞힌 문제면 ›를 숨기고 ‹는 남긴다. 읽는 이름은 "판 ·
   rerender(<QuestionNav {...props} solved />);
   expect(screen.queryByRole('button', { name: '다음 문제' })).toBeNull();
   expect(screen.getByRole('button', { name: '이전 문제' })).toBeEnabled();
+});
+
+// Value: protects=›로 맞힌 문제에 오면 ›가 사라져도 키보드 포커스가 문서 맨 앞으로 튀지 않고 ‹에 남는다; fails_when=› 숨김 뒤 포커스를 옮기지 않으면; why_new=code-review가 찾은 #53 회귀; seam=none; no_claim=포커스 테두리 모양
+it('›로 맞힌 문제에 오면 포커스를 ‹로 옮긴다', async () => {
+  const props = {
+    label: '스테이지 2',
+    total: 4,
+    canPrev: true,
+    next: 'next' as const,
+    onPrev: () => {},
+  };
+  let current = 2;
+  const { rerender } = render(
+    <QuestionNav
+      {...props}
+      current={current}
+      solved={false}
+      onNext={() => {
+        current = 3;
+      }}
+    />,
+  );
+  await userEvent.click(screen.getByRole('button', { name: '다음 문제' }));
+  rerender(
+    <QuestionNav {...props} current={current} solved onNext={() => {}} />,
+  );
+  expect(screen.getByRole('button', { name: '이전 문제' })).toHaveFocus();
 });

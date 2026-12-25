@@ -13,11 +13,11 @@ import { HintPanel } from '../components/HintPanel.tsx';
 import { MbtiAxesPicker } from '../components/MbtiAxesPicker.tsx';
 import { PestLayer } from '../components/PestLayer.tsx';
 import { PixelPet } from '../components/PixelPet.tsx';
-import { SettingsButton } from '../components/SettingsButton.tsx';
+import { PageHeader } from '../components/PageHeader.tsx';
 import { ShareButton } from '../components/ShareButton.tsx';
 import { ManualCopy, ShareToast } from '../components/ShareFeedback.tsx';
 import { Playground } from '../components/Playground.tsx';
-import { GoldBadge, LoadingView } from '../components/StatusViews.tsx';
+import { LoadingView } from '../components/StatusViews.tsx';
 import { usePestSession } from '../hooks/usePestSession.ts';
 import { useSettings } from '../hooks/useSettings.ts';
 import { useProgress } from '../hooks/useProgress.ts';
@@ -232,20 +232,14 @@ function Session({
 
   return (
     <main className={pageStyles.playPage}>
-      <header className={pageStyles.header}>
-        <button
-          type="button"
-          className={pageStyles.backIcon}
-          aria-label="처음 화면"
-          onClick={onHome}
-        >
-          ←
-        </button>
-        <span className={pageStyles.headerEnd}>
-          <GoldBadge gold={progress.gold} compact />
-          <SettingsButton />
-        </span>
-      </header>
+      {/* 처음 온 친구에게 앱 이름을 보여 준다(설계 결정 8). 누를 수 없는 글자, 홈은 ←(R8). */}
+      <PageHeader
+        backLabel="처음 화면"
+        onBack={onHome}
+        title="게임 놀이터"
+        heading={false}
+        gold={progress.gold}
+      />
       {finished ? (
         <section className={styles.result} aria-live="polite">
           <div className={styles.resultPet} aria-hidden="true">

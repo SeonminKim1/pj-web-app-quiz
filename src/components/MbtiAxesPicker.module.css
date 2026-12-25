@@ -5,36 +5,56 @@
   margin: var(--space-4) 0 var(--space-2);
 }
 
-/* 상태 줄은 주관식 입력과 같은 모양(높이 고정, 오답 빨강, 정답 민트 알약). */
+/* 상태 한 줄은 축 아래, 주관식 입력과 같은 모양(높이 고정, 오답 빨강, 정답 민트 알약). */
 .status {
   composes: status from './AnswerInput.module.css';
   margin: 0;
 }
 
-/* 축 4줄. 360px에서도 한 줄에 두 버튼. */
+/* 축 4개를 2열 2행으로(설계 결정 4). 360px에서 반쪽 폭 약 80px, 높이 48px. */
 .axes {
   display: grid;
   gap: var(--space-2);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+/* 축 하나 = 반씩 나뉜 버튼 하나: 바깥 테두리·그림자는 축이, 가운데 금은 오른쪽 반이 긋는다. */
 .axis {
   display: grid;
+  overflow: hidden;
+  border: var(--border);
+  border-radius: var(--radius-button);
+  box-shadow: var(--shadow-pop);
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-2);
 }
 
 .option {
-  composes: pressable from '../styles/ui.module.css';
   display: inline-flex;
+  min-width: 44px;
   min-height: 48px;
   align-items: center;
   justify-content: center;
-  gap: var(--space-2);
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-button);
+  gap: var(--space-1);
+  padding: 0 var(--space-1);
+  border: 0;
   background: var(--color-surface);
   color: var(--color-ink);
+  cursor: pointer;
   font: inherit;
+  touch-action: manipulation;
+}
+
+.option + .option {
+  border-left: var(--border);
+}
+
+.option:active:not(:disabled) {
+  background: var(--color-pink);
+}
+
+.option:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
 }
 
 .option[aria-pressed='true'] {
@@ -61,7 +81,7 @@
 }
 
 .label {
-  font-size: 0.9375rem;
+  font-size: 0.8125rem;
   font-weight: 700;
 }
 

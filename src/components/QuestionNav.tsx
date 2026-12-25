@@ -5,27 +5,27 @@ import styles from './QuestionNav.module.css';
 type QuestionNavNext = 'next' | 'result' | 'disabled';
 
 type QuestionNavProps = {
-  /** 가운데 진행 표시의 판 이름(예: "스테이지 1", "연애"). */
+  /** 읽는 이름의 판 이름(예: "스테이지 1", "연애"). */
   label: string;
   /** 지금 문제 자리(1부터)와 판의 문제 수. */
   current: number;
   total: number;
-  /** 자리마다 맞혔는지(진행 칸 색). */
-  solved: readonly boolean[];
   canPrev: boolean;
   next: QuestionNavNext;
+  /** 지금 문제를 맞혔으면 ›를 숨긴다: 확인 자리의 "다음 ›" 하나로 넘어간다(R1·R6). */
+  solved: boolean;
   onPrev: () => void;
   onNext: () => void;
 };
 
-/** 머리 줄 "‹ 진행 칸 ›": 문제마다 한 칸(맞힌 칸은 민트, 지금 칸은 크게). 화살표는 이름으로 읽힌다. */
+/** 답 입력 아래 "‹ ›" 줄(설계 결정 3). 화살표는 이름으로 읽히고, 판·자리는 숨은 글자로 읽힌다. */
 export function QuestionNav({
   label,
   current,
   total,
-  solved,
   canPrev,
   next,
+  solved,
   onPrev,
   onNext,
 }: QuestionNavProps): ReactElement {
@@ -40,34 +40,48 @@ export function QuestionNav({
       >
         ‹
       </button>
-      {/* 보이는 것은 진행 칸과 3/10(판 이름은 머리 줄 제목). 읽는 이름은 판 이름까지 한 줄로. */}
-      <span className={styles.label}>
-        <span
-          className={styles.srOnly}
-        >{`${label} · ${current} / ${total}`}</span>
-        <span className={styles.track} aria-hidden="true">
-          {Array.from({ length: total }, (_, i) => (
-            <span
-              key={i}
-              className={styles.cell}
-              data-solved={solved[i] || undefined}
-              data-current={i === current - 1 || undefined}
-            />
-          ))}
-        </span>
-        <span className={styles.count} aria-hidden="true">
-          {current} / {total}
-        </span>
-      </span>
-      <button
-        type="button"
-        className={styles.arrow}
-        aria-label={next === 'result' ? '결과 보기' : '다음 문제'}
-        disabled={next === 'disabled'}
-        onClick={onNext}
-      >
-        ›
-      </button>
+      <span
+        className={styles.srOnly}
+      >{`${label} · ${current} / ${total}`}</span>
+      {!solved && (
+        <button
+          type="button"
+          className={styles.arrow}
+          aria-label={next === 'result' ? '결과 보기' : '다음 문제'}
+          disabled={next === 'disabled'}
+          onClick={onNext}
+        >
+          ›
+        </button>
+      )}
     </div>
+  );
+}
+
+type ProgressDotsProps = {
+  /** 지금 문제 자리(1부터). */
+  current: number;
+  total: number;
+  /** 자리마다 맞혔는지. */
+  solved: readonly boolean[];
+};
+
+/** 머리 아래 진행 점: 문제마다 한 칸(맞힌 칸은 민트, 지금 칸은 크게). 읽지 않는다(머리의 n/10과 이동 줄이 읽힌다). */
+export function ProgressDots({
+  current,
+  total,
+  solved,
+}: ProgressDotsProps): ReactElement {
+  return (
+    <span className={styles.track} aria-hidden="true" data-progress="">
+      {Array.from({ length: total }, (_, i) => (
+        <span
+          key={i}
+          className={styles.cell}
+          data-solved={solved[i] || undefined}
+          data-current={i === current - 1 || undefined}
+        />
+      ))}
+    </span>
   );
 }

@@ -18,22 +18,26 @@
   background: var(--color-mint);
 }
 
+/* 성적: 카드 없이 바탕 위 글자 한 줄(설계 결정 9). */
 .body {
   display: grid;
-  gap: var(--space-2);
-  padding: var(--space-4);
+  justify-items: center;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
 }
 
 .body p {
   margin: 0;
 }
 
-.body strong {
-  font-weight: 700;
+.score {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-synthesis: none;
+  font-variant-numeric: tabular-nums;
 }
 
 .note {
-  display: block;
   color: var(--color-ink-soft);
   font-size: 0.875rem;
 }
@@ -192,11 +196,6 @@
 }
 
 /* 보상 카드가 있으면 맞힌 수·골드는 작게. */
-.body[data-compact='true'] {
-  color: var(--color-ink-soft);
-  font-size: 0.9375rem;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .rewardArt,
   .sparkles span {

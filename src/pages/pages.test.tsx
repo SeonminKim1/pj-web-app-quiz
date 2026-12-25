@@ -120,10 +120,11 @@ async function waitAnswering() {
   );
 }
 
-// 머리 줄 진행 칸(문제마다 한 칸): 맞힌 칸과 지금 칸 표시.
+// 머리 아래 진행 점(문제마다 한 칸): 맞힌 칸과 지금 칸 표시.
 function navCells() {
-  const nav = screen.getByRole('group', { name: '문제 이동' });
-  const cells = [...nav.querySelectorAll('[class*="cell"]')];
+  const cells = [
+    ...document.querySelectorAll('[data-progress] [class*="cell"]'),
+  ];
   return {
     count: cells.length,
     solved: cells.map((c) => c.hasAttribute('data-solved')),
@@ -220,6 +221,14 @@ describe('스테이지 목록 → 풀이 → 결과', () => {
     expect(result).toHaveTextContent('이번에 2문제 중 1문제를 맞혔어요.');
     expect(result).toHaveTextContent('얻은 골드 5');
     expect(result).toHaveTextContent('스테이지 진행 1/2');
+    // Value: protects=보이는 성적은 한 줄 "맞힘 n/m · 골드 +g", 넘긴 문제가 있으면 한 줄 더, 온전한 문장은 화면 읽기용으로만; fails_when=한 줄이 빠지거나 넘긴 문제 줄 조건이 틀리거나 한 줄이 화면 읽기에 두 번 읽히면; why_new=#53 설계 결정 5; seam=none; no_claim=배치(CSS)
+    expect(within(result).getByText('맞힘 1/2 · 골드 +5')).toHaveAttribute(
+      'aria-hidden',
+      'true',
+    );
+    expect(
+      within(result).getByText('넘긴 1문제는 다시 풀 수 있어요'),
+    ).toBeInTheDocument();
 
     await user.click(within(result).getByRole('button', { name: '목록으로' }));
     expect(
@@ -389,9 +398,9 @@ describe('이전·다음 이동', () => {
       ],
       current: 4,
     });
-    expect(document.querySelector('header')).toHaveTextContent(
-      '넌센스스테이지 1',
-    );
+    // 머리 한 줄: "주제 · 판" + n/10(#53 설계 결정 3, R7).
+    expect(screen.getByText('넌센스 · 스테이지 1')).toBeInTheDocument();
+    expect(screen.getByText('5/10')).toBeInTheDocument();
     const input = () => screen.getByRole('textbox', { name: '정답 입력' });
     await user.type(input(), '쓰다만');
 
@@ -402,7 +411,9 @@ describe('이전·다음 이동', () => {
     // 옮겨 온 맞힌 문제는 확인 자리의 "다음 ›"을 바로 누를 수 있다.
     expect(screen.getByRole('button', { name: '다음 ›' })).toBeEnabled();
 
-    await user.click(screen.getByRole('button', { name: '다음 문제' }));
+    // 맞힌 문제에서는 ›가 숨고 "다음 ›" 하나로 넘어간다(#53 R6).
+    expect(screen.queryByRole('button', { name: '다음 문제' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: '다음 ›' }));
     expect(input()).toHaveValue('쓰다만');
   });
 
@@ -475,9 +486,8 @@ describe('리뷰 반영', () => {
 
     // Value: protects=다 풀면 이어서 풀기 카드가 "다 풀었어요"·"다시 풀어 보기"이고 누르면 스테이지 목록으로; fails_when=다 푼 뒤 stageNo 없음 분기가 깨져 없는 스테이지로 가거나 문구가 틀리면; why_new=다 푼 상태의 첫 화면은 테스트가 없었음; seam=none; no_claim=칭호 문구
     expect(screen.getByText('넌센스 다 풀었어요')).toBeInTheDocument();
-    expect(
-      screen.getByRole('progressbar', { name: '푼 문제' }),
-    ).toHaveAttribute('aria-valuenow', '12');
+    // 진행 막대는 홈 카드에서 빠졌다(#53 설계 결정 2).
+    expect(screen.queryByRole('progressbar')).toBeNull();
     await user.click(screen.getByRole('button', { name: '다시 풀어 보기' }));
     expect(
       await screen.findByRole('button', {

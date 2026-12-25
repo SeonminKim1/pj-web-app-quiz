@@ -14,7 +14,6 @@ import { DataErrorView } from '../components/DataErrorView.tsx';
 import { GoldBadge, LoadingView } from '../components/StatusViews.tsx';
 import { TopicCard } from '../components/TopicCard.tsx';
 import { useHomePage } from '../hooks/useHomePage.ts';
-import { titleFor } from '../lib/titles.ts';
 import styles from './Page.module.css';
 
 /** 첫 화면: 앱 아이콘·로고, 보유 골드, 주제 카드(들어갈 수 없는 주제는 "준비 중"). */
@@ -39,10 +38,6 @@ export function HomePage(): ReactElement {
   const [picking, setPicking] = useState(false);
   // 시트를 닫으면 포커스를 방해꾼 버튼으로 되돌린다(useModalSheet: 되돌리기는 여는 쪽이 한다).
   const petButtonRef = useRef<HTMLButtonElement>(null);
-  // 칭호는 칭호 표가 있는 주제를 이어서 풀 때만.
-  const title = next?.titles
-    ? titleFor({ solved: next.solved, total: next.total, table: next.titles })
-    : undefined;
   return (
     <main className={styles.page}>
       <header className={styles.hero}>
@@ -99,43 +94,13 @@ export function HomePage(): ReactElement {
                 </span>
               ))}
           </div>
-          {title && (
-            <p className={styles.title}>
-              <span className={styles.titleName}>{title.name}</span>
-              {title.next && (
-                <span className={styles.titleNext}>
-                  {title.next.name}까지 {title.next.remaining}문제
-                </span>
-              )}
-            </p>
-          )}
+          {/* 카드는 한 줄 + 버튼(설계 결정 2·7). 칭호·진행 막대·문제 수는 주제 카드와 주제 화면에. */}
           <p className={styles.continueStatus}>
             {next.stageNo
               ? next.solved === 0
-                ? `${next.topicLabel} ${next.total}문제, 스테이지 ${next.stageCount}개`
-                : `${next.topicLabel} · ${next.stageName} 차례예요`
+                ? `${next.topicLabel} ${next.total}문제`
+                : `${next.topicLabel} · ${next.stageName} 차례`
               : `${next.topicLabel} 다 풀었어요`}
-          </p>
-          <div
-            className={styles.continueBar}
-            role="progressbar"
-            aria-label="푼 문제"
-            aria-valuemin={0}
-            aria-valuemax={next.total}
-            aria-valuenow={next.solved}
-          >
-            <span
-              style={{
-                // 조금이라도 풀었으면 보이게(546문제 중 2문제는 0.4%라 안 보인다).
-                width:
-                  next.solved === 0
-                    ? 0
-                    : `max(10px, ${(next.solved / next.total) * 100}%)`,
-              }}
-            />
-          </div>
-          <p className={styles.continueCount}>
-            {next.solved} / {next.total}문제
           </p>
           <button
             type="button"

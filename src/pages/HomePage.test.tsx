@@ -45,13 +45,9 @@ it('첫 화면의 주 행동은 "스테이지 1부터 시작하기"이고 누르
       </SettingsProvider>
     </ProgressProvider>,
   );
-  expect(
-    await screen.findByText('넌센스 12문제, 스테이지 2개'),
-  ).toBeInTheDocument();
-  expect(screen.getByRole('progressbar', { name: '푼 문제' })).toHaveAttribute(
-    'aria-valuenow',
-    '0',
-  );
+  expect(await screen.findByText('넌센스 12문제')).toBeInTheDocument();
+  // 홈 카드는 한 줄 + 버튼: 진행 막대가 없다(#53 설계 결정 2).
+  expect(screen.queryByRole('progressbar')).toBeNull();
   await user.click(
     screen.getByRole('button', { name: '스테이지 1부터 시작하기' }),
   );
@@ -115,11 +111,10 @@ it('기억한 주제가 없어진 주제면 넌센스로 이어서 풀고, 못 �
     </ProgressProvider>,
   );
   expect(
-    await screen.findByText('넌센스 · 스테이지 2 차례예요'),
+    await screen.findByText('넌센스 · 스테이지 2 차례'),
   ).toBeInTheDocument();
-  // Value: protects=넌센스(titles: true)를 이어서 풀 때 첫 화면 카드에 맞힌 수에 맞는 칭호와 다음 칭호까지 남은 수가 보인다; fails_when=HomePage의 칭호 줄이 빠지거나 titleFor에 다른 수를 넘기면; why_new=첫 화면 칭호를 보는 테스트가 없음; seam=none; no_claim=칭호 경계값(titles.test가 봄)
-  expect(screen.getByText('말장난 꿈나무')).toBeInTheDocument();
-  expect(screen.getByText('웃음 사냥꾼까지 20문제')).toBeInTheDocument();
+  // Value: protects=홈 카드는 한 줄 + 버튼이라 칭호를 싣지 않는다(칭호는 주제 화면에); fails_when=홈 카드에 칭호 줄이 다시 들어오면; why_new=#53 설계 결정 2로 카드가 바뀜; seam=none; no_claim=주제 화면 칭호(album.test가 봄)
+  expect(screen.queryByText('말장난 꿈나무')).toBeNull();
   await user.click(
     screen.getByRole('button', { name: '이어서 풀기 · 스테이지 2' }),
   );

@@ -1,4 +1,3 @@
-import { SettingsButton } from '../components/SettingsButton.tsx';
 import { playCue } from '../lib/sound.ts';
 import { TitleToast } from '../components/TitleToast.tsx';
 import { useTitleUp } from '../hooks/useTitleUp.ts';
@@ -12,12 +11,13 @@ import { AnswerInput } from '../components/AnswerInput.tsx';
 import { DataErrorView } from '../components/DataErrorView.tsx';
 import { HintPanel } from '../components/HintPanel.tsx';
 import { PestLayer } from '../components/PestLayer.tsx';
-import { QuestionNav } from '../components/QuestionNav.tsx';
+import { ProgressDots, QuestionNav } from '../components/QuestionNav.tsx';
+import { PageHeader } from '../components/PageHeader.tsx';
 import { Playground } from '../components/Playground.tsx';
 import { StageResult, type HatWear } from '../components/StageResult.tsx';
 import type { PestAnimal } from '../lib/pestAnimals.ts';
 import type { Reward } from '../lib/rewards.ts';
-import { GoldBadge, LoadingView } from '../components/StatusViews.tsx';
+import { LoadingView } from '../components/StatusViews.tsx';
 import {
   useCategoryPlayPage,
   useStagePlayPage,
@@ -186,35 +186,21 @@ function StageSession({
 
   return (
     <main className={styles.playPage}>
-      <header className={styles.header}>
-        <button
-          type="button"
-          className={styles.backIcon}
-          aria-label={listLabel}
-          onClick={onList}
-        >
-          ←
-        </button>
-        {/* 어느 게임의 어느 판인지: 작은 게임 이름 위, 판 이름 아래. */}
-        <span className={styles.playTitle} aria-hidden="true">
-          <span className={styles.playTopic}>{target.topic.label}</span>
-          <span className={styles.playStage}>{target.stageLabel}</span>
-        </span>
-        <span className={styles.headerEnd}>
-          <GoldBadge gold={gold} compact />
-          <SettingsButton />
-        </span>
-      </header>
-      {/* 이전·다음은 머리 줄 아래 한 줄(마지막의 ›는 결과 보기). 360px에서 머리 줄이 넘치지 않게. */}
-      <QuestionNav
-        label={target.stageLabel}
-        current={state.index + 1}
-        total={play.total}
-        solved={play.solvedMarks}
-        canPrev={play.canPrev}
-        next={play.isLast ? 'result' : 'next'}
-        onPrev={play.prev}
-        onNext={play.next}
+      {/* 머리 한 줄 "주제 · 판 · n/10" + 진행 점(설계 결정 3·13, R2·R7). 읽는 이름은 아래 이동 줄의 숨은 글자. */}
+      <PageHeader
+        backLabel={listLabel}
+        onBack={onList}
+        title={`${target.topic.label} · ${target.stageLabel}`}
+        heading={false}
+        count={`${state.index + 1}/${play.total}`}
+        gold={gold}
+        progress={
+          <ProgressDots
+            current={state.index + 1}
+            total={play.total}
+            solved={play.solvedMarks}
+          />
+        }
       />
       <PestLayer
         areaRef={pestAreaRef}
@@ -300,6 +286,17 @@ function StageSession({
             onAdvance={play.advance}
           />
         )}
+        {/* ‹ ›는 답 입력 아래(설계 결정 3). 맞히면 ›는 숨고 "다음 ›" 하나로 넘어간다(R1·R6). */}
+        <QuestionNav
+          label={target.stageLabel}
+          current={state.index + 1}
+          total={play.total}
+          canPrev={play.canPrev}
+          next={play.isLast ? 'result' : 'next'}
+          solved={state.phase === 'correct'}
+          onPrev={play.prev}
+          onNext={play.next}
+        />
       </PestLayer>
       <ShareToast text={shareView.toast} />
       <TitleToast name={newTitle} />

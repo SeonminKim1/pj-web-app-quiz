@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 import styles from './StatusViews.module.css';
+import { PixelText } from './PixelText.tsx';
 import { prefersReducedMotion } from '../lib/reducedMotion.ts';
 
 /** 로딩 표시. */
@@ -89,7 +90,8 @@ export function GoldBadge({
       data-rising={shown !== gold || undefined}
     >
       <span className={styles.coin} aria-hidden="true" />
-      <span aria-hidden="true">{compact ? shown : `골드 ${shown}`}</span>
+      {!compact && <span aria-hidden="true">골드</span>}
+      <PixelText text={String(shown)} scale={2} />
     </span>
   );
 }

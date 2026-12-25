@@ -13,6 +13,8 @@ import { useLocation, useNavigationType } from 'react-router';
 import type { Album, AlbumCell } from '../lib/album.ts';
 import { clearAlbumFlash, peekAlbumFlash } from '../lib/rewardFlash.ts';
 import { RewardArt } from './RewardArt.tsx';
+import { PixelText } from './PixelText.tsx';
+import { isPixelText } from '../lib/pixel/glyphs.ts';
 import styles from './StickerAlbum.module.css';
 import { prefersReducedMotion } from '../lib/reducedMotion.ts';
 
@@ -163,7 +165,12 @@ function StickerCell({
         </span>
       )}
       <span className={styles.no} aria-hidden="true">
-        {cell.label}
+        {/* 넌센스 칸 번호는 픽셀 숫자(#53 설계 결정 10). MBTI 큰 칸은 카테고리 이름 글자(S4). */}
+        {size === 'small' && isPixelText(cell.label) ? (
+          <PixelText text={cell.label} scale={5} />
+        ) : (
+          cell.label
+        )}
       </span>
       {added > 0 ? (
         <span className={styles.status} aria-hidden="true">

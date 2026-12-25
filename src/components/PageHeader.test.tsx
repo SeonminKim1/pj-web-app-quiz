@@ -41,6 +41,6 @@ it('풀이 머리: 제목은 제목 단계가 아니고, n/10과 진행 줄을 �
   });
   expect(screen.queryByRole('heading')).toBeNull();
   expect(screen.getByText('넌센스 · 스테이지 1')).toBeInTheDocument();
-  expect(screen.getByText('3/10')).toBeInTheDocument();
+  expect(document.querySelector('[data-pixel-text="3/10"]')).not.toBeNull();
   expect(screen.getByTestId('dots')).toBeInTheDocument();
 });

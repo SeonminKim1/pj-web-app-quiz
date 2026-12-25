@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactElement } from 'react';
+import { PixelHeart } from './PixelText.tsx';
 import styles from './QuestionNav.module.css';
 
 /** › 버튼이 하는 일: 다음 문제, 결과 보기(넌센스 마지막), 막힘(MBTI 마지막). */
@@ -77,7 +78,10 @@ type ProgressDotsProps = {
   solved: readonly boolean[];
 };
 
-/** 머리 아래 진행 점: 문제마다 한 칸(맞힌 칸은 민트, 지금 칸은 크게). 읽지 않는다(머리의 n/10과 이동 줄이 읽힌다). */
+/**
+ * 머리 아래 진행 점: 문제마다 픽셀 하트 하나(맞힌 하트는 민트, 지금 하트는 분홍·한 단계 크게, #53 설계 결정 10).
+ * 읽지 않는다(머리의 n/10과 이동 줄이 읽힌다).
+ */
 export function ProgressDots({
   current,
   total,
@@ -91,7 +95,9 @@ export function ProgressDots({
           className={styles.cell}
           data-solved={solved[i] || undefined}
           data-current={i === current - 1 || undefined}
-        />
+        >
+          <PixelHeart scale={i === current - 1 ? 3 : 2} />
+        </span>
       ))}
     </span>
   );

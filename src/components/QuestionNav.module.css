@@ -32,35 +32,33 @@
   box-shadow: none;
 }
 
-/* 문제 한 칸 = 칸 하나. 맞힌 칸 민트, 지금 칸은 분홍 테두리로 키운다. */
+/* 문제 하나 = 픽셀 하트 하나(#53 설계 결정 10). 속 색은 color(하트 그림의 currentColor).
+   하트 14px(2배)·지금 21px(3배), 글자 크기를 따르지 않는다. 360px에서 MBTI 16개도 한 줄: 15×14 + 21 + 15 = 246px
+   (큰 글자에서 n/10이 같은 줄로 내려와도 들어간다). */
 .track {
   display: flex;
-  max-width: 240px;
-  height: 14px;
-  align-items: center;
-  gap: 3px;
+  max-width: 280px;
+  align-items: flex-end;
+  gap: 1px;
 }
 
 .cell {
-  height: 10px;
-  flex: 1 1 0;
-  border: 2px solid var(--color-ink);
-  border-radius: 999px;
-  background: var(--color-surface);
+  display: block;
+  flex-shrink: 0;
+  color: var(--color-surface);
+  line-height: 0;
 }
 
 .cell[data-solved] {
-  background: var(--color-mint);
+  color: var(--color-mint);
 }
 
 .cell[data-current] {
-  height: 14px;
-  border-color: var(--color-pink-strong);
-  background: var(--color-pink);
+  color: var(--color-pink);
 }
 
 .cell[data-current][data-solved] {
-  background: var(--color-mint);
+  color: var(--color-mint);
 }
 
 .srOnly {

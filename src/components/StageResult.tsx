@@ -143,26 +143,20 @@ export function StageResult({
           새 칭호: <strong>{newTitle}</strong>
         </p>
       )}
-      <div className={styles.body} data-compact={newReward !== undefined}>
-        <p>
-          이번에 <strong>{played}</strong>문제 중{' '}
-          <strong>{correctCount}</strong>문제를 맞혔어요.
+      {/* 성적은 보이는 한 줄 + 넘긴 문제가 있을 때만 한 줄 더(설계 결정 5). 화면 읽기는 온전한 문장을 숨은 글자로 읽는다. */}
+      <div className={styles.body}>
+        <p className={styles.srOnly}>
+          이번에 {played}문제 중 {correctCount}문제를 맞혔어요. 얻은 골드{' '}
+          {goldEarned}. 스테이지 진행 {solvedCount}/{total}.
         </p>
-        <p>
-          얻은 골드 <strong>{goldEarned}</strong>
+        <p className={styles.score} aria-hidden="true">
+          맞힘 {correctCount}/{played} · 골드 +{goldEarned}
         </p>
-        <p>
-          스테이지 진행{' '}
-          <strong>
-            {solvedCount}/{total}
-          </strong>
-          {completed ? null : (
-            <span className={styles.note}>
-              {' '}
-              (넘긴 문제는 다시 들어와서 풀 수 있어요)
-            </span>
-          )}
-        </p>
+        {!completed && solvedCount < total && (
+          <p className={styles.note}>
+            넘긴 {total - solvedCount}문제는 다시 풀 수 있어요
+          </p>
+        )}
       </div>
       <div className={styles.actions}>
         <button type="button" className={styles.list} onClick={onList}>

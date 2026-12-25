@@ -1,7 +1,6 @@
 import type { FormEvent, ReactElement } from 'react';
 import type { PlayPhase } from '../hooks/useStagePlay.ts';
 import { MBTI_AXES, mbtiLetters } from '../lib/mbti.ts';
-import { AnswerSlots } from './AnswerSlots.tsx';
 import { CoinBurst } from './CoinBurst.tsx';
 import { MbtiGuideButton } from './MbtiGuide.tsx';
 import styles from './MbtiAxesPicker.module.css';
@@ -28,7 +27,8 @@ type MbtiAxesPickerProps = {
 };
 
 /**
- * MBTI 4축 고르기: 상태 줄, 고른 글자 칸(I S T _), 축마다 두 버튼, ⓘ + 확인/다음.
+ * MBTI 4축 고르기: 축마다 반씩 나뉜 버튼 [E|I] 2×2, 아래 상태 한 줄, ⓘ + 확인/다음(설계 결정 4·6).
+ * 상태 한 줄: 평소 "고른 유형 E S _ _", 틀리면 오답 문구, 맞히면 정답 문구. 높이가 정해져 있어 글자가 바뀌어도 아래가 밀리지 않는다.
  * 오답 문구("4개 중 N개")는 흔들림이 끝나도 고른 값을 바꾸기 전까지 남는다(값은 useStagePlay가 정함).
  */
 export function MbtiAxesPicker({
@@ -59,14 +59,6 @@ export function MbtiAxesPicker({
 
   return (
     <form className={styles.form} onSubmit={handleSubmit}>
-      <p className={styles.status} data-tone={tone} aria-live="polite">
-        {feedback ? (
-          <span>{feedback}</span>
-        ) : (
-          <span>축마다 한 글자씩 골라요</span>
-        )}
-      </p>
-      <AnswerSlots slots={{ groups: [letters], overflow: 0 }} phase={phase} />
       {solved && reward > 0 && <CoinBurst key={questionKey} />}
       <div className={styles.axes} data-phase={phase}>
         {MBTI_AXES.map((axis, index) => {
@@ -99,6 +91,11 @@ export function MbtiAxesPicker({
           );
         })}
       </div>
+      <p className={styles.status} data-tone={tone} aria-live="polite">
+        <span>
+          {feedback ?? `고른 유형 ${letters.map((l) => l ?? '_').join(' ')}`}
+        </span>
+      </p>
       <div className={styles.actions}>
         <MbtiGuideButton compact />
         <button

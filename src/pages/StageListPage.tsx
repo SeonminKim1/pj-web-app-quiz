@@ -1,7 +1,7 @@
-import { SettingsButton } from '../components/SettingsButton.tsx';
+import { PageHeader } from '../components/PageHeader.tsx';
 import type { ReactElement } from 'react';
 import { DataErrorView } from '../components/DataErrorView.tsx';
-import { GoldBadge, LoadingView } from '../components/StatusViews.tsx';
+import { LoadingView } from '../components/StatusViews.tsx';
 import { StickerAlbum } from '../components/StickerAlbum.tsx';
 import { CollectedSheet } from '../components/CollectedSheet.tsx';
 import { useStageList } from '../hooks/useStageList.ts';
@@ -13,16 +13,12 @@ export function StageListPage(): ReactElement {
     useStageList();
   return (
     <main className={styles.page}>
-      <header className={styles.header}>
-        <button type="button" className={styles.back} onClick={goHome}>
-          ← 처음으로
-        </button>
-        <h1>{label}</h1>
-        <span className={styles.headerEnd}>
-          <GoldBadge gold={gold} />
-          <SettingsButton />
-        </span>
-      </header>
+      <PageHeader
+        backLabel="처음으로"
+        onBack={goHome}
+        title={label}
+        gold={gold}
+      />
       {state.status === 'loading' && <LoadingView />}
       {state.status === 'error' && (
         <DataErrorView error={state.error} onRetry={retry} onHome={goHome} />

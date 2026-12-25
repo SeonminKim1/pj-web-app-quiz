@@ -1,8 +1,8 @@
-import { SettingsButton } from '../components/SettingsButton.tsx';
+import { PageHeader } from '../components/PageHeader.tsx';
 import type { ReactElement } from 'react';
 import { DataErrorView } from '../components/DataErrorView.tsx';
 import { MbtiGuideButton } from '../components/MbtiGuide.tsx';
-import { GoldBadge, LoadingView } from '../components/StatusViews.tsx';
+import { LoadingView } from '../components/StatusViews.tsx';
 import { StickerAlbum } from '../components/StickerAlbum.tsx';
 import { CollectedSheet } from '../components/CollectedSheet.tsx';
 import { useCategoryList } from '../hooks/useCategoryList.ts';
@@ -23,16 +23,12 @@ export function CategoryListPage(): ReactElement {
   } = useCategoryList();
   return (
     <main className={styles.page}>
-      <header className={styles.header}>
-        <button type="button" className={styles.back} onClick={goHome}>
-          ← 처음으로
-        </button>
-        <h1>{label}</h1>
-        <span className={styles.headerEnd}>
-          <GoldBadge gold={gold} />
-          <SettingsButton />
-        </span>
-      </header>
+      <PageHeader
+        backLabel="처음으로"
+        onBack={goHome}
+        title={label}
+        gold={gold}
+      />
       {showMbtiGuide && (
         <div className={styles.topicIntro}>
           <MbtiGuideButton />

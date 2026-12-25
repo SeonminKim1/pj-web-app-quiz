@@ -87,6 +87,14 @@ describe('/q/:id 문제 하나 모드', () => {
       await screen.findByText('지구가 제일 힘들었던 시기는?'),
     ).toBeInTheDocument();
     expect(screen.getByText('준혁이 낸 문제')).toBeInTheDocument();
+    // Value: protects=공유 링크로 처음 온 친구가 머리 가운데에서 앱 이름을 본다(누를 수 없는 글자, 홈은 ←); fails_when=머리에서 앱 이름이 빠지거나 링크·버튼이 되어 홈 가는 길이 둘이 되면; why_new=#53 설계 결정 8, R8; seam=none; no_claim=가운데 정렬(CSS)
+    expect(
+      screen.getByText('게임 놀이터', { selector: 'header *' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: '게임 놀이터' })).toBeNull();
+    expect(
+      screen.getByRole('button', { name: '처음 화면' }),
+    ).toBeInTheDocument();
     expect(screen.getByText('준혁은 힌트 1개로 맞힘')).toBeInTheDocument();
     expect(landed).toHaveBeenCalledWith('11');
     expect(window.location.search).toBe('');

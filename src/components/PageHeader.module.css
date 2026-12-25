@@ -1,0 +1,86 @@
+/* 머리 한 줄 + 진행 점 줄(설계 결정 3·12·13). 크기 기준을 머리 폭으로 잡아 컨테이너 쿼리로 줄을 바꾼다. */
+.header {
+  container-type: inline-size;
+  margin-bottom: var(--space-3);
+}
+
+/* 머리 줄: ← | 제목 | n/10 | 골드·설정. 아랫줄: 진행 점. */
+.grid {
+  display: grid;
+  align-items: center;
+  column-gap: var(--space-2);
+  row-gap: var(--space-1);
+  grid-template-areas:
+    'back title count end'
+    'progress progress progress progress';
+  grid-template-columns: auto minmax(0, max-content) 1fr auto;
+}
+
+.back {
+  composes: small from '../styles/ui.module.css';
+  width: 44px;
+  padding: 0;
+  font-size: 1.25rem;
+  grid-area: back;
+}
+
+/* 제목은 낱말 단위로만 줄바꿈하고 줄임표 없이 다 보인다(설계 결정 12·13). */
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  font-synthesis: none;
+  font-weight: 800;
+  grid-area: title;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+
+.kicker,
+.titleText {
+  display: block;
+}
+
+.kicker {
+  color: var(--color-ink-soft);
+  font-size: 0.75rem;
+}
+
+.count {
+  color: var(--color-ink-soft);
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-synthesis: none;
+  font-variant-numeric: tabular-nums;
+  grid-area: count;
+  justify-self: start;
+  white-space: nowrap;
+}
+
+.end {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  grid-area: end;
+}
+
+.progress {
+  min-width: 0;
+  grid-area: progress;
+}
+
+/* 큰 글자(머리 폭이 글자 20개보다 좁음). */
+@container (max-width: 20em) {
+  /* 제목은 버튼 줄 아래 자기 줄로(옆에 두면 글자 하나씩 끊긴다), n/10은 진행 점 줄 오른쪽. */
+  .grid {
+    grid-template-areas:
+      'back . . end'
+      'title title title title'
+      'progress progress progress count';
+  }
+
+  .count {
+    justify-self: end;
+  }
+}

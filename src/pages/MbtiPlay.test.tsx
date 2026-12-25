@@ -174,9 +174,12 @@ describe('MBTI 풀이(카테고리 = 스테이지)', () => {
     expect(screen.getByText(/일상 · 1 \/ 16/)).toBeInTheDocument();
     const confirm = screen.getByRole('button', { name: '확인' });
     expect(confirm).toBeDisabled();
+    // Value: protects=축 아래 상태 한 줄이 고른 유형을 글자 칸 대신 보여 준다(고르기 전 _ _ _ _, 고르면 그 글자); fails_when=빈칸(AnswerSlots)을 빼면서 고른 유형을 볼 곳이 사라지면; why_new=#53 설계 결정 4·6; seam=none; no_claim=위험색·민트 알약(CSS)
+    expect(screen.getByText('고른 유형 _ _ _ _')).toBeInTheDocument();
 
     // 정답 ISTJ, ESFJ는 S·J 두 축이 맞다.
     await pick(user, 'ESFJ');
+    expect(screen.getByText('고른 유형 E S F J')).toBeInTheDocument();
     await user.click(confirm);
     expect(
       await screen.findByText('틀렸어요 · 4개 중 2개 맞았어요'),
@@ -203,11 +206,15 @@ describe('MBTI 풀이(카테고리 = 스테이지)', () => {
       ),
     );
     expect(screen.queryByText(/4개 중/)).not.toBeInTheDocument();
-    expect(screen.getByText('축마다 한 글자씩 골라요')).toBeInTheDocument();
+    // 오답 문구가 지워지면 상태 한 줄은 고른 유형을 보여 준다(#53 설계 결정 6).
+    expect(
+      screen.getByText(/^고른 유형 [A-Z_] [A-Z_] [A-Z_] [A-Z_]$/),
+    ).toBeInTheDocument();
 
     // Value: protects=MBTI 카테고리 풀이의 진행 칸이 16유형 한 칸씩이고 맞히면 그 칸이 맞힘으로 바뀐다; fails_when=진행 칸 수가 카테고리 문제 수(16)와 어긋나거나 맞힌 칸이 표시되지 않으면; why_new=진행 칸은 FINDING-004에서 새로 생김; seam=none; no_claim=칸 색(CSS)
-    const nav = screen.getByRole('group', { name: '문제 이동' });
-    const cells = () => [...nav.querySelectorAll('[class*="cell"]')];
+    const cells = () => [
+      ...document.querySelectorAll('[data-progress] [class*="cell"]'),
+    ];
     expect(cells()).toHaveLength(16);
     expect(cells().filter((c) => c.hasAttribute('data-solved'))).toHaveLength(
       0,
@@ -339,11 +346,9 @@ describe('MBTI 풀이(카테고리 = 스테이지)', () => {
     const go = await screen.findByRole('button', {
       name: '이어서 풀기 · 연애',
     });
-    expect(screen.getByText('MBTI · 연애 차례예요')).toBeInTheDocument();
-    // Value: protects=MBTI를 이어서 풀 때 첫 화면 카드에 넌센스가 아닌 MBTI 칭호 표의 칭호가 나온다; fails_when=HomePage가 주제의 칭호 표 대신 넌센스 표를 쓰면(16문제면 말장난 꿈나무); why_new=칭호 표가 주제 설정으로 옮겨짐; seam=none; no_claim=풀이 중 칭호 알림(MBTI 칭호 테스트가 봄)
-    expect(screen.getByText('눈치 새내기')).toBeInTheDocument();
-    expect(screen.getByText('성향 탐정까지 9문제')).toBeInTheDocument();
-    expect(screen.queryByText('말장난 꿈나무')).not.toBeInTheDocument();
+    expect(screen.getByText('MBTI · 연애 차례')).toBeInTheDocument();
+    // 홈 카드는 한 줄 + 버튼이라 칭호를 싣지 않는다(#53 설계 결정 2). 칭호는 카테고리 화면에.
+    expect(screen.queryByText('눈치 새내기')).not.toBeInTheDocument();
     await user.click(go);
     expect(await screen.findByText(/연애 · 1 \/ 16/)).toBeInTheDocument();
   });
@@ -377,8 +382,11 @@ describe('MBTI 카테고리 끝까지', () => {
     await pick(user, 'ENTJ');
     await user.click(screen.getByRole('button', { name: '확인' }));
     expect(await screen.findByText(/정답! ENTJ/)).toBeInTheDocument();
-    // 진행 표시 옆 ›(결과 보기)는 맞힌 직후에도 바로 누를 수 있다.
-    await user.click(screen.getByRole('button', { name: '결과 보기' }));
+    // 맞히면 ›는 숨고, 확인 자리의 "결과 보기 ›"가 0.4초 뒤 켜진다(#53 R3·R6).
+    expect(screen.queryByRole('button', { name: '결과 보기' })).toBeNull();
+    const advance = screen.getByRole('button', { name: '결과 보기 ›' });
+    await waitFor(() => expect(advance).toBeEnabled(), { timeout: 2000 });
+    await user.click(advance);
     await user.click(
       await screen.findByRole('button', { name: '다음 스테이지' }),
     );
@@ -402,7 +410,9 @@ describe('MBTI 카테고리 끝까지', () => {
     await pick(user, 'ENTJ');
     await user.click(screen.getByRole('button', { name: '확인' }));
     expect(await screen.findByText(/정답! ENTJ/)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: '결과 보기' }));
+    const advance = screen.getByRole('button', { name: '결과 보기 ›' });
+    await waitFor(() => expect(advance).toBeEnabled(), { timeout: 2000 });
+    await user.click(advance);
     const result = await screen.findByRole('region', { name: '스테이지 결과' });
     expect(result).toHaveTextContent('하늘 밀짚모자');
     expect(result).toHaveTextContent('스티커첩 일상 칸에 붙었어요');

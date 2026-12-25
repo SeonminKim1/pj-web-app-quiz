@@ -1,11 +1,9 @@
-/* ‹ 진행 칸 › 한 줄: 머리 줄 아래, 화면 폭에 맞춰 칸이 줄어든다. */
+/* ‹ › 한 줄: 답 입력 아래, ‹는 왼쪽 ›는 오른쪽(맞힌 문제에서는 ›가 숨는다). */
 .nav {
   display: flex;
-  min-width: 0;
   align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  margin: calc(-1 * var(--space-1)) 0 var(--space-3);
+  justify-content: space-between;
+  margin-top: var(--space-3);
 }
 
 /* 화살표: 둥근 44px, 그림자는 얕게(머리 줄 버튼보다 한 단계 가볍게). */
@@ -34,19 +32,10 @@
   box-shadow: none;
 }
 
-.label {
-  display: flex;
-  min-width: 0;
-  max-width: 240px;
-  flex: 1 1 auto;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 2px;
-}
-
 /* 문제 한 칸 = 칸 하나. 맞힌 칸 민트, 지금 칸은 분홍 테두리로 키운다. */
 .track {
   display: flex;
+  max-width: 240px;
   height: 14px;
   align-items: center;
   gap: 3px;
@@ -72,16 +61,6 @@
 
 .cell[data-current][data-solved] {
   background: var(--color-mint);
-}
-
-.count {
-  color: var(--color-ink-soft);
-  font-family: var(--font-display);
-  font-size: 0.8125rem;
-  font-synthesis: none;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.2;
-  text-align: center;
 }
 
 .srOnly {

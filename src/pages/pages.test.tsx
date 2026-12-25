@@ -398,8 +398,10 @@ describe('이전·다음 이동', () => {
       ],
       current: 4,
     });
-    // 머리 한 줄: "주제 · 판" + n/10(#53 설계 결정 3, R7).
-    expect(screen.getByText('넌센스 · 스테이지 1')).toBeInTheDocument();
+    // 머리 한 줄: 작은 주제 이름 위 판 이름 + n/10(#53 설계 결정 3, R7).
+    const header = document.querySelector('header')!;
+    expect(within(header).getByText('넌센스')).toBeInTheDocument();
+    expect(within(header).getByText('스테이지 1')).toBeInTheDocument();
     expect(screen.getByText('5/10')).toBeInTheDocument();
     const input = () => screen.getByRole('textbox', { name: '정답 입력' });
     await user.type(input(), '쓰다만');

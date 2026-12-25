@@ -37,6 +37,16 @@
   word-break: keep-all;
 }
 
+.kicker,
+.titleText {
+  display: block;
+}
+
+.kicker {
+  color: var(--color-ink-soft);
+  font-size: 0.75rem;
+}
+
 .count {
   color: var(--color-ink-soft);
   font-family: var(--font-display);
@@ -60,12 +70,14 @@
   grid-area: progress;
 }
 
-/* 큰 글자(머리 폭이 글자 20개보다 좁음): n/10을 진행 점 줄 오른쪽으로 내린다. */
+/* 큰 글자(머리 폭이 글자 20개보다 좁음). */
 @container (max-width: 20em) {
+  /* 제목은 버튼 줄 아래 자기 줄로(옆에 두면 글자 하나씩 끊긴다), n/10은 진행 점 줄 오른쪽. */
   .grid {
     grid-template-areas:
-      'back title title end'
-      'progress progress count count';
+      'back . . end'
+      'title title title title'
+      'progress progress progress count';
   }
 
   .count {

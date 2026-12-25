@@ -9,6 +9,8 @@ type PageHeaderProps = {
   onBack: () => void;
   /** 가운데 글자(예: "넌센스 · 스테이지 1", "게임 놀이터"). */
   title: string;
+  /** 제목 위 작은 글자(풀이의 주제 이름 "넌센스", "MBTI"). 360px 머리에서 한 줄에 다 들어가지 않아 두 층으로 둔다. */
+  kicker?: string;
   /** 제목을 h1로 둘지. 풀이처럼 다른 곳에서 읽어 주는 화면은 false. */
   heading?: boolean;
   /** 제목 옆 "3/10". 큰 글자로 한 줄이 좁아지면 진행 점 줄 오른쪽으로 내려간다(설계 결정 13). */
@@ -26,6 +28,7 @@ export function PageHeader({
   backLabel,
   onBack,
   title,
+  kicker,
   heading = true,
   count,
   gold,
@@ -47,7 +50,8 @@ export function PageHeader({
           className={styles.title}
           aria-hidden={heading ? undefined : true}
         >
-          {title}
+          {kicker && <span className={styles.kicker}>{kicker}</span>}
+          <span className={styles.titleText}>{title}</span>
         </Title>
         {count && (
           <span className={styles.count} aria-hidden="true">

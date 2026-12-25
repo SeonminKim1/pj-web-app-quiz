@@ -190,7 +190,8 @@ function StageSession({
       <PageHeader
         backLabel={listLabel}
         onBack={onList}
-        title={`${target.topic.label} · ${target.stageLabel}`}
+        kicker={target.topic.label}
+        title={target.stageLabel}
         heading={false}
         count={`${state.index + 1}/${play.total}`}
         gold={gold}
